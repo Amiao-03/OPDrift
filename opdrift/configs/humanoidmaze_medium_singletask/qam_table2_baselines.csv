@@ -1,0 +1,6 @@
+task,env,rebrac,fbrac,bam,fql,fawac,cgql,cgql_m,cgql_l,dac,qsm,dsrl,fedit,ifql,qam,qam_f,qam_e,best_method,best_mean
+1,humanoidmaze-medium-navigate-singletask-task1-v0,38,26,49,34,18,30,8,55,87,88,49,0,86,40,32,27,QSM,88
+2,humanoidmaze-medium-navigate-singletask-task2-v0,91,78,69,95,44,78,99,93,96,96,91,39,92,97,98,99,CGQL-M/QAM-E,99
+3,humanoidmaze-medium-navigate-singletask-task3-v0,83,28,75,96,20,78,0,62,92,95,36,0,93,96,95,68,FQL/QAM,96
+4,humanoidmaze-medium-navigate-singletask-task4-v0,37,3,22,14,1,23,0,2,43,31,0,0,60,3,0,0,IFQL,60
+5,humanoidmaze-medium-navigate-singletask-task5-v0,96,59,83,99,36,89,100,98,99,98,90,68,98,99,99,99,CGQL-M,100

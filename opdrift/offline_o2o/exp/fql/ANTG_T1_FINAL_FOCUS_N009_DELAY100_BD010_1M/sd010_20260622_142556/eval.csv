@@ -1,0 +1,2 @@
+evaluation/xy,evaluation/prev_qpos,evaluation/prev_qvel,evaluation/qpos,evaluation/qvel,evaluation/success,evaluation/total.timesteps,evaluation/episode.final_reward,evaluation/episode.return,evaluation/episode.length,evaluation/episode.duration,step
+-0.15726442223984607,0.04133235053683734,0.0010192853613640764,0.04140362922525401,0.0006347748953121493,0.0,25500.0,-1.0,-1000.0,1000.0,0.976204891204834,1

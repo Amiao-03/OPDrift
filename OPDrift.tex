@@ -1,0 +1,654 @@
+% !TEX program = xelatex
+% 编译方式：xelatex（需要 ctex 宏包；Overleaf 上选择 XeLaTeX 编译器即可）
+% 本报告整合自四份工作文档：OPDrift_Proposal_focused.md / OPDrift_Technical_Report.md /
+% OPDrift_Derivation.md / OPDrift_Derivation_Readable.md
+\documentclass[11pt,a4paper]{ctexart}
+
+\usepackage[margin=2.4cm]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage{caption}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta}
+\usepackage[colorlinks=true,linkcolor=blue!60!black,citecolor=blue!60!black,urlcolor=blue!60!black]{hyperref}
+
+% ---------- 定理环境 ----------
+\newtheorem{theorem}{定理}[section]
+\newtheorem{proposition}[theorem]{命题}
+\newtheorem{lemma}[theorem]{引理}
+\newtheorem{corollary}[theorem]{推论}
+\newtheorem{assumption}{假设}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{定义}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{备注}
+
+% ---------- 记号 ----------
+\DeclareMathOperator*{\argmax}{arg\,max}
+\DeclareMathOperator*{\argmin}{arg\,min}
+\newcommand{\sg}{\mathrm{sg}}
+\newcommand{\KL}{\mathrm{KL}}
+\newcommand{\suppp}{\mathrm{supp}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\cA}{\mathcal{A}}
+\newcommand{\cS}{\mathcal{S}}
+\newcommand{\cD}{\mathcal{D}}
+\newcommand{\cL}{\mathcal{L}}
+\newcommand{\Vfield}{\mathbf{V}}
+\newcommand{\LCB}{\mathrm{LCB}}
+\numberwithin{equation}{section}
+
+\title{\textbf{Improving Drifting-Model Policies for Reinforcement Learning\\ via On-Policy Distillation (OPDrift)}\\[4pt]\large 技术报告：方法、算法、实验设计与完整推导}
+\author{}
+\date{2026 年 6 月 · v1.0}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+扩散与流策略为强化学习（RL）带来了表达力，但其多步推理、不可计算的似然以及``静态拟合''式的训练目标，使策略改进始终依赖外挂的 BC 损失、逐任务调权或推理时搜索。本文提出 \textbf{OPDrift}：以一步 Drifting 生成器为策略，以\emph{训练时搜索}（候选池 $\to$ 保守 critic 排序 $\to$ top-$K$ $\to$ $Q$ 梯度精化）为教师，以漂移场为\emph{无似然的 on-policy 蒸馏}通道——教师在学生自己的样本上给出稠密的 reverse-KL 型修正方向，整个过程不需要任何策略似然；部署时丢弃教师，推理保持 1-NFE。我们证明漂移蒸馏恰为 reverse KL 的 Wasserstein 梯度流的核平滑实现，教师构造的每一级（指数倾斜、top-$K$、精化）都有显式的改进保证与预算刻画；BC--RL 平衡由池内排序竞争自动完成，Offline、Offline-to-Online 与 Online 三个设定共享同一损失、无需任何退火日程。我们给出统一与分设定的伪代码，并按 FQL（offline 与 O2O）和 FlowRL（online）的协议设计实验。附录给出从 KL 正则化策略改进出发、从前到后推出整个算法的完整数学推导。
+\end{abstract}
+
+\tableofcontents
+\newpage
+
+% =====================================================================
+\section{Preliminaries}
+% =====================================================================
+
+\subsection{记号与问题设定}
+
+考虑 MDP $\mathcal M=(\cS,\cA,P,r,\gamma)$，动作空间 $\cA=[-1,1]^d$ 紧。策略 $\pi(\cdot|s)$，回报 $J(\pi)=\E_\pi[\sum_{t\ge0}\gamma^t r_t]$，动作值 $Q^\pi(s,a)$，优势 $A^\pi(s,a)=Q^\pi(s,a)-\E_{a'\sim\pi}[Q^\pi(s,a')]$。critic 估计记 $\hat Q_\psi$、$\hat A$。所有关于动作分布的论证逐状态成立，故固定状态 $s$ 并在不引起歧义处省略之。
+
+\paragraph{一步生成策略（pushforward 策略）。}
+\begin{equation}\label{eq:pushforward}
+a=\tanh\big(G_\theta(s,z)\big),\quad z\sim\mathcal N(0,I_{d_z})
+\qquad\Longleftrightarrow\qquad
+\pi_\theta(\cdot|s)=\big(\tanh\circ G_\theta(s,\cdot)\big)_{\#}\,\mathcal N(0,I).
+\end{equation}
+推理是单次网络前向（1-NFE）。
+
+\begin{remark}[无似然事实]\label{rem:nolik}
+$G_\theta(s,\cdot)$ 非可逆（$d_z$ 与 $d$ 可不相等、网络非单射），不存在 change-of-variables 公式，故密度 $\pi_\theta(a|s)$、对数似然与 score $\nabla_a\log\pi_\theta(a|s)$ \textbf{均不可计算}。对该策略唯一可用的操作是\textbf{采样}。全文漂移与回归均在 pre-tanh 空间 $\R^d$ 进行（数据动作经 $\mathrm{atanh}(\mathrm{clip}(a,\pm(1-10^{-6})))$ 映回），不再逐处声明。
+\end{remark}
+
+三个任务设定及其核心矛盾：
+\begin{center}\small
+\begin{tabular}{lll}
+\toprule
+设定 & 数据来源 & 核心矛盾 \\
+\midrule
+Offline & 静态数据集 $\cD$ & 价值最大化 vs.\ 分布外动作（保守性） \\
+Offline-to-Online (O2O) & $\cD$ + 在线交互 & 先验保持 vs.\ 在线改进（过渡崩塌） \\
+Online & 仅在线交互 & 探索 vs.\ 利用（冷启动） \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{原材料一：KL 正则化策略改进}\label{sec:pre-kl}
+
+几乎所有现代 actor 更新（AWR、SAC、policy mirror descent、FlowRL 等）都是下式的某种实现。给定可采样、密度未知的\emph{参照分布} $\rho$ 与温度 $\lambda>0$，逐状态求解
+\begin{equation}\label{eq:klobj}
+\pi^{*}=\argmax_{\pi\in\Delta(\cA)}\ \E_{a\sim\pi}\big[\hat Q(s,a)\big]-\lambda\,\KL\big(\pi\,\|\,\rho\big),
+\end{equation}
+其闭式解（变分法，附录~\ref{app:closedform}）为
+\begin{equation}\label{eq:pistar}
+\boxed{\ \pi^{*}(a|s)=\frac{1}{Z(s)}\,\rho(a|s)\exp\!\Big(\frac{\hat A(s,a)}{\lambda}\Big)\ },\qquad
+Z(s)=\E_{a\sim\rho}\big[e^{\hat A(s,a)/\lambda}\big].
+\end{equation}
+参照分布的选取覆盖三个设定——这是后文``一套算法三个 setting''的根源：$\rho=\mu$（行为分布）即 offline 的保守改进目标；$\rho=\pi_k$（自身 EMA）即 soft policy iteration（$\pi_{k+1}\propto\pi_k e^{\hat A_k/\lambda}$）；$\rho$ 取混合即 O2O。\eqref{eq:pistar} 是全文唯一的``目标分布''。\textbf{注意它的两个成分都没有密度}：$\rho$ 只能采样（备注~\ref{rem:nolik}；$\mu$ 只有数据集样本），归一化常数 $Z$ 不可计算。
+
+\subsection{原材料二：Drifting Models}\label{sec:pre-drift}
+
+Drifting Model（Deng et al., arXiv:2602.04770）是一步生成范式：生成器 $x=f_\theta(\epsilon)\sim q_\theta$，训练时定义\emph{漂移场}——被正样本分布 $p$ 吸引、被自身分布 $q$ 排斥：
+\begin{equation}\label{eq:driftfield}
+\Vfield_{p,q}(x)=\underbrace{\frac{\E_{y^+\sim p}\big[k(x,y^+)(y^+-x)\big]}{\E_{y^+\sim p}\big[k(x,y^+)\big]}}_{\Vfield^+_p(x)\,:\ \text{吸引}}
+-\underbrace{\frac{\E_{y^-\sim q}\big[k(x,y^-)(y^--x)\big]}{\E_{y^-\sim q}\big[k(x,y^-)\big]}}_{\Vfield^-_q(x)\,:\ \text{排斥}},
+\end{equation}
+核取 $k(x,y)=\exp(-\|x-y\|/\tau)$，归一化以 softmax 实现（沿 $y$ 轴；再沿 $x$ 轴一次以稳定），多温度求和。训练损失为 stop-gradient 回归，其数值等于场的平方范数：
+\begin{equation}\label{eq:driftloss}
+\cL=\E_\epsilon\Big[\big\|f_\theta(\epsilon)-\sg\big(f_\theta(\epsilon)+\eta\,\Vfield(f_\theta(\epsilon))\big)\big\|^2\Big]
+=\eta^2\,\E\|\Vfield\|^2 .
+\end{equation}
+本文作为已有条件使用的三个性质（均为原文已证或已验）：
+\begin{itemize}[leftmargin=2em,itemsep=1pt]
+\item[\textbf{(D1)}] \textbf{反对称与均衡}：$\Vfield_{p,q}=-\Vfield_{q,p}$，故 $p=q\Rightarrow\Vfield\equiv0$——分布匹配时训练自动停止；破坏反对称导致训练崩溃（原文 destructive ablation：FID $8.46\to112$）。
+\item[\textbf{(D2)}] \textbf{CFG 经负样本实现}：负样本混入分布 $p^-$（混合率 $\gamma$）时，均衡解为 $q^*=\alpha p^+-(\alpha-1)p^-$，$\alpha=\frac{1}{1-\gamma}$；$\alpha$ 作为网络条件训练、推理时自由指定，1-NFE 保持。
+\item[\textbf{(D3)}] \textbf{Robotics 验证}：在原始动作空间直接计算漂移（无特征编码器），1-NFE Drifting Policy 打平 100-NFE Diffusion Policy（原文 Table~7）——本文 offline 阶段 BC 自举的安全垫。
+\end{itemize}
+
+\subsection{原材料三：On-Policy Distillation（LLM 形式）}\label{sec:pre-opd}
+
+LLM 社区的 on-policy distillation（OPD；GKD、MiniLLM、Thinking Machines 2025）配方：
+\begin{equation}\label{eq:llmopd}
+\cL_{\mathrm{OPD}}=\E_{\tau\sim\pi_{\mathrm{stu}}}\Big[\sum_t \KL\big(\pi_{\mathrm{stu}}(\cdot|\tau_{<t})\,\|\,\pi_{\mathrm{tea}}(\cdot|\tau_{<t})\big)\Big].
+\end{equation}
+其三要素：\textbf{(O1)} 学生自己采样（rollout 便宜）；\textbf{(O2)} 教师在学生的样本上给逐 token 的\emph{稠密}监督；\textbf{(O3)} reverse KL（mode-seeking，训练分布即部署分布，无 SFT 的 exposure bias）。经验效果：达到 RL 同等性能的计算量低 1--2 个数量级。
+
+\begin{remark}[移植障碍]\label{rem:obstacle}
+计算 \eqref{eq:llmopd} 或其参数梯度需要 $\log\pi_{\mathrm{stu}}$ 与 $\log\pi_{\mathrm{tea}}$。由备注~\ref{rem:nolik}，连续动作生成式策略两者皆无——这正是 OPD 已横扫 LLM 后训练、却从未在扩散/流/一步生成策略上实例化的原因。此外，LLM 的教师是现成的强模型，连续控制没有对应物。本文对这两个障碍各给出一个\emph{推导出的}解（\S\ref{sec:method}；完整推导见附录~\ref{app:derivation}）。
+\end{remark}
+
+% =====================================================================
+\section{Motivation}
+% =====================================================================
+
+\subsection{生成式策略 RL 的三个未解难题}
+
+以目标 \eqref{eq:pistar} 为标尺检视现有方法，其代价可归为三类：
+
+\paragraph{(i) 双损失调停。}DQL 用 BC 损失 $+$ $Q$ 项加权；FQL 用蒸馏损失 $+$ 外挂 $\alpha Q$，其论文自述最重要超参 $\alpha$ 需逐任务在 $\{3,\dots,30000\}$ 内重训扫描；drifting 先行工作 DFP（arXiv:2605.07727）同样使用 $\cL_{\mathrm{BC}}+\lambda\cL_{\mathrm{top}\text{-}K}$ 两损失。两个梯度方向互相拉扯，平衡系数成为最敏感超参。
+
+\paragraph{(ii) 蒸馏的监督位置错误。}FQL/OneDP/SSCP 把多步教师蒸馏进一步学生时，监督施加在\emph{教师}的噪声-动作映射或样本上——OPD 意义下的 off-policy 蒸馏：训练损失对部署分布的误差失控（命题~\ref{prop:deploy}），有限容量下表现为 mode-averaging。
+
+\paragraph{(iii) 搜索未被内化。}IDQL 在\emph{推理时}做 $N$ 候选重排序（昂贵）；DFP 部署时仍需 best-of-$N'$ 重排——critic 筛选的能力留在推理流程里，没有被吃进策略本身。
+
+此外，DFP 限于 offline/O2O 操纵任务、教师只重排不精化；PODPO（arXiv:2604.16519）限于 online、只用正优势样本、舍弃了排斥极的熵保持功能。
+
+\subsection{核心观察：两个热点互为必要}\label{sec:keyobs}
+
+\textbf{观察一（真实的空白）。}LLM 的 OPD 配方需要师生双方 log-prob；生成式控制策略没有似然，故 OPD 从未被实例化到连续动作生成式策略上（备注~\ref{rem:obstacle}）。
+
+\textbf{观察二（Drifting field 恰是障碍的解）。}漂移场 \eqref{eq:driftfield} 在学生\emph{自己的样本}处求值，且（定理~\ref{thm:opd}）等于平滑分布的 score 之差，即 reverse-KL 的 Wasserstein 梯度方向——它就是逐样本的 reverse-KL 监督，但\textbf{只需要双方的采样权}。Drifting model 是\emph{唯一}能无似然执行 OPD 的策略类。
+
+\textbf{观察三（``更强的教师''$=$训练时搜索）。}训练时可负担昂贵推理：从（EMA 学生 $\cup$ 数据/buffer 动作）采 $N$ 候选，保守 critic 重排取 top-$K$，再做 $m$ 步 $Q$ 梯度精化。该\emph{搜索增强教师}每步严格强于学生（命题~\ref{prop:improve}）。学生用漂移场把它蒸馏进 1-NFE 映射——\textbf{把搜索摊销进策略}：Expert Iteration / AlphaZero 的``搜索改进 $+$ 蒸馏固化''循环首次在无似然、连续动作设定下闭环。
+
+\begin{quote}
+\emph{Student} $=$ 1-NFE drifting 策略（便宜采样）；\emph{Teacher} $=$ 训练时搜索（只在训练时付费）；\emph{Distill} $=$ 漂移场在学生自己的样本上给稠密 reverse-KL 监督（无似然）。推理永远一步，搜索被吃进网络。
+\end{quote}
+
+\subsection{贡献}
+
+\begin{enumerate}[leftmargin=2em,itemsep=1pt]
+\item \textbf{方法}：OPDrift——训练时搜索为教师、漂移场为无似然 on-policy 蒸馏通道；单一 actor 损失，无 BC 项、无外挂 $Q$ 项、无退火日程；三设定共享同一循环（\S\ref{sec:algo}）。
+\item \textbf{机制}：优势引导——Drifting 原文 CFG 的 RL 移植（低优势负样本 $+$ $\alpha$ 条件化），单次训练给出整条保守 $\leftrightarrow$ 激进谱系（\S\ref{sec:knobs}），回应 FQL 逐任务重训 $\alpha$ 的痛点。
+\item \textbf{理论}：定理~\ref{thm:opd} 与命题~\ref{prop:improve}--\ref{prop:ent}（无似然 OPD 等价、改进保证与 KL 预算、监督位置部署风险、内生信任域、offline 次优性界、熵与引导均衡）。完整推导见附录。
+\item \textbf{实验设计}：offline 与 O2O 对齐 FQL 协议（OGBench $+$ D4RL），online 对齐 FlowRL 协议（DMC $+$ HumanoidBench）；四条预注册可证伪主张（\S\ref{sec:exp}）。
+\end{enumerate}
+
+% =====================================================================
+\section{OPDrift：方法}\label{sec:method}
+% =====================================================================
+
+方法只有三个角色：\textbf{参照分布} $\rho(\cdot|s)$（候选从哪里来，仅采样）、\textbf{教师分布} $p^+(\cdot|s)$（从候选中选出并精化更好的动作，是一个只产出样本的\emph{程序}）、\textbf{学生分布} $q_\theta(\cdot|s)$（一步生成策略，部署对象）。
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[
+  box/.style={draw, rounded corners, align=center, font=\small, inner sep=5pt},
+  arr/.style={-{Stealth[length=2.5mm]}, thick},
+  node distance=0.9cm and 1.1cm]
+\node[box, fill=blue!6]  (teacher) {\textbf{教师程序} \textsc{Teacher}$(s)$\\[1pt] 候选池 $\to$ LCB 排序 $\to$ top-$K$\\ $\to$ $Q$ 精化 $\Rightarrow$ $Y^+$；池底 $\Rightarrow$ $Y^-$};
+\node[box, fill=orange!8, below=of teacher] (drift) {\textbf{漂移引擎}\\[1pt] $V=V^+_{Y^+}-\zeta V^-_X-\tfrac{\gamma(\alpha)}{1-\gamma(\alpha)}V^-_{Y^-}$};
+\node[box, fill=green!8, left=of drift] (student) {\textbf{学生} $G_\theta(s,z,\alpha)$\\[1pt] 1-NFE，自身样本 $X$};
+\node[box, fill=red!6, right=of drift] (critic) {\textbf{Critic} $Q_{\psi_{1,2}}$\\[1pt] 标准 TD；LCB 打分；\\ 提供精化梯度};
+\node[box, below=of drift] (loss) {$\cL_{\mathrm{actor}}=\E\|X-\sg(X+\eta V)\|^2\ \to\ \nabla\theta$};
+\draw[arr] (teacher) -- node[right,font=\scriptsize]{$Y^+,Y^-$（仅样本）} (drift);
+\draw[arr] (student) -- node[above,font=\scriptsize]{$X$} (drift);
+\draw[arr] (critic.west) -- (drift.east);
+\draw[arr] (critic.north) |- (teacher.east);
+\draw[arr] (drift) -- (loss);
+\draw[arr, dashed] (loss.west) -| node[left,font=\scriptsize, pos=0.8]{更新} (student.south);
+\draw[arr, dashed] (student.north) |- node[above,font=\scriptsize, pos=0.75]{EMA 候选入池} (teacher.west);
+\end{tikzpicture}
+\caption{OPDrift 闭环。教师只输出样本；漂移引擎只消费样本；critic 配方零创新。部署时只保留学生（1-NFE）。}
+\label{fig:framework}
+\end{figure}
+
+\subsection{教师程序：训练时搜索}\label{sec:teacher}
+
+对每个 batch 状态 $s$，教师是三步\emph{程序}：
+
+\paragraph{第一步：候选池。}从参照分布采 $N$ 个候选：
+\begin{equation}\label{eq:pool}
+Y_0=\{y_i\}_{i=1}^N\sim\rho(\cdot|s),\qquad
+\rho=\begin{cases}
+\{a_{\cD}(s)\}\cup\{G_{\bar\theta}(s,z_n)\} & \text{offline}\\
+\{a_{\cD/\mathrm{buf}}(s)\}\cup\{G_{\bar\theta}(s,z_n)\} & \text{O2O}\\
+\{G_{\bar\theta}(s,z_n)\}\cup\{a_{\mathrm{buf}}:\hat A>0\} & \text{online}
+\end{cases}
+\end{equation}
+$G_{\bar\theta}$ 为学生的 EMA 副本。\textbf{数据/buffer 动作永远在池里}（offline 支撑保底），但\textbf{没有独立 BC 损失}——保守与改进的平衡由排序竞争自动决定。
+
+\paragraph{第二步：保守排序与 top-$K$。}critic 集成下置信界（LCB）打分（池均值为基线，免单独 $V$ 网络）：
+\begin{equation}\label{eq:lcb}
+\hat A_{\LCB}(s,y)=\tfrac12\textstyle\sum_l Q_{\psi_l}(s,y)-\beta_{\mathrm{lcb}}\,\mathrm{std}_l\,Q_{\psi_l}(s,y)-b(s),
+\end{equation}
+取 $Y^+=\text{top-}K(Y_0)$，池底为引导负样本 $Y^-$。LCB 必要性：从 $N$ 候选取 top 会挑出 critic 噪声的最大值（乐观偏差 $\sim\sigma_Q\sqrt{2\log N}$，附录~\ref{app:lcb}）。top-$K$ 给出显式\textbf{改进预算}
+\begin{equation}\label{eq:budget}
+B=\log(N/K)\qquad(\text{教师相对池的每步 KL 改进上界，附录~\ref{app:budget}}),
+\end{equation}
+这是算法\textbf{唯一的正则化强度超参}（默认 $N{=}16,K{=}4$，$B\approx1.39$ nats），对位 FQL 逐任务扫描的 $\alpha$。
+
+\paragraph{第三步：$Q$ 梯度精化。}top-$K$ 只能\emph{重排}池内动作（回声室）。对入选者做 $m$ 步小步长上升：
+\begin{equation}\label{eq:refine}
+y\leftarrow\Pi_{\cA}\big(y+\beta_{\mathrm{ref}}\,\nabla_a\hat Q_{\LCB}(s,y)\big),\qquad m\text{ 次},
+\end{equation}
+候选是叶子节点，无穿链反传。附录~\ref{app:refine}：\eqref{eq:refine} 在分布层面等于对教师分布执行时长 $m\beta_{\mathrm{ref}}$ 的期望价值 Wasserstein 上升流；支撑泄漏半径 $\le m\beta_{\mathrm{ref}}\sup\|\nabla\hat Q\|$，critic 误差偏置 $\le m\beta_{\mathrm{ref}}\sup\|\nabla\hat Q-\nabla Q\|$。
+
+\begin{remark}[教师是程序，不是模型]
+教师产出只有样本。需要教师 logits 的 GKD、需要 score 网络的 SRPO/DMD、需要噪声-动作映射的 FQL/OneDP 都无法消费这样的教师；\textbf{只有漂移场只吃样本}。
+\end{remark}
+
+\subsection{漂移蒸馏：OPD 的无似然实现}\label{sec:distill}
+
+学生采自己的样本 $X=\{x_i=G_\theta(s,z_i,\alpha)\}_{i=1}^M$。在每个 $x$ 处计算漂移场：
+\begin{equation}\label{eq:attract}
+V^+_{Y^+}(x)=\sum_{y\in Y^+}w^+_y(x)(y-x),\qquad
+w^+_y(x)=\mathop{\mathrm{softmax}}_{y\in Y^+}\Big(-\frac{\|x-y\|}{\tau}\Big),
+\end{equation}
+\begin{equation}\label{eq:vfull}
+V(x)=V^+_{Y^+}(x)\;-\;\zeta\,V^-_{X}(x)\;-\;\frac{\gamma(\alpha)}{1-\gamma(\alpha)}\,V^-_{Y^-}(x),
+\end{equation}
+（多温度、双轴 softmax、RMS 归一严格对齐原文，附录~\ref{app:impl}）。actor 的\textbf{唯一}损失：
+\begin{equation}\label{eq:actorloss}
+\boxed{\ \cL_{\mathrm{actor}}(\theta)=\E_{s,z,\alpha}\Big[\big\|G_\theta(s,z,\alpha)-\sg\big(x+\eta V(x)\big)\big\|^2\Big],\quad x=G_\theta(s,z,\alpha).\ }
+\end{equation}
+三项作用：$V^+_{Y^+}$ 向高优势教师动作靠近（教师 score 的样本估计）；$-\zeta V^-_X$ 保多样性防塌缩（学生熵梯度的样本估计，无似然熵正则）；$-\frac{\gamma}{1-\gamma}V^-_{Y^-}$ 远离低优势动作（CFG 式优势引导）。
+
+\begin{remark}[为什么这是 on-policy distillation]
+监督施加在学生\emph{自己}的样本上：不是对教师样本做配对回归，而是在自己将来会采到的位置上学习修正方向。\eqref{eq:actorloss} 的数值 $=\eta^2\E_{x\sim q_\theta}\|V\|^2$ 按定义就是\emph{部署分布上的}蒸馏残差（命题~\ref{prop:deploy}），同时是免费诊断量。Offline 阶段动作 on-policy、状态来自数据集（semi-on-policy）；O2O/online 阶段状态亦由学生采集，成为完整 OPD。
+\end{remark}
+
+\begin{remark}[有限教师样本不会把策略变成离散分布]
+每 batch 的 $\{y^+_k\}$ 只是 $p^+$ 的 Monte Carlo 估计：学生学的是核权重定义的\emph{连续位移场}，非 $K$ 个离散伪标签；且每步重采状态、噪声、候选与 top-$K$。部署策略始终是连续噪声 pushforward \eqref{eq:pushforward}。实现纪律：$d_z\ge d$、每步重采池、$K>1$、多温度核、保留自身排斥、精化小步、不做固定配对回归。
+\end{remark}
+
+\subsection{两个旋钮：$\zeta$（熵）与 $\alpha$（引导）}\label{sec:knobs}
+
+\paragraph{排斥系数 $\zeta$ $=$ 无似然熵温度。}平滑总体极限下（附录~\ref{app:entropy}）稳态为
+\begin{equation}\label{eq:zetaeq}
+q^*\propto(\pi^*)^{1/\zeta}\propto\rho^{1/\zeta}e^{\hat A/(\lambda\zeta)},
+\end{equation}
+对照 SAC 的 $\pi\propto e^{Q/\alpha_{\mathrm{SAC}}}$：$\zeta$ 是熵温度的样本空间实现。$\zeta>1$ 展平（探索）、$\zeta=1$ 还原 reverse-KL（默认）、$\zeta<1$ 锐化。乘积耦合 $\lambda_{\mathrm{eff}}=\lambda\zeta$：调参先 $\zeta$ 后 $B$；online 可移植 SAC 式对偶自整定（目标为批内核熵）。
+
+\paragraph{引导强度 $\alpha$ $=$ CFG 的 RL 移植。}训练时按 $\gamma(\alpha)=1-1/\alpha$ 把池底低优势样本混入负极、网络以 $\alpha$ 为条件、每 batch 采 $\alpha\sim\mathcal U(\{1,1.25,1.5,2\})$。均衡解（附录~\ref{app:guidance}）：
+\begin{equation}\label{eq:guideeq}
+q^*=\alpha p^+-(\alpha-1)p^-,
+\end{equation}
+即向``高优势区减去低优势区''外推。\textbf{推理时 $\alpha$ 是免费旋钮}：整条保守 $\leftrightarrow$ 激进谱系出自单次训练——FQL 逐 $\alpha$ 重训被一个条件变量取代。纪律：严格沿用 (D2) 的均衡保持构造，$\gamma\le0.5$ 截断；机制可整体关闭（$\alpha\equiv1$），主线不依赖它。
+
+\subsection{Critic：刻意标准}
+
+双 $Q$ $+$ LayerNorm $+$ target 网络，TD 目标动作来自一步学生：
+\begin{equation}\label{eq:critic}
+y_{\mathrm{td}}=r+\gamma_{\mathrm{rl}}\min_{l=1,2}Q_{\bar\psi_l}\big(s',\tanh G_\theta(s',z')\big),\qquad
+\cL_{\mathrm{critic}}=\sum_{l}\big(Q_{\psi_l}(s,a)-y_{\mathrm{td}}\big)^2 .
+\end{equation}
+critic 职责仅二：给池排序、给精化提供局部上升方向。零创新是纪律——保证收益归因于策略侧。
+
+\subsection{为什么没有 BC 损失与退火日程}\label{sec:nobc}
+
+OPDrift 把 BC--RL 选择放进\textbf{池内排序竞争}：critic 不确定（早期/OOD 区域）时 LCB 压低不确定动作、数据动作胜出（$\approx$ Drifting BC）；critic 可靠时高 $Q$ 的 EMA/精化动作胜出（$\approx$ 软贪心改进）；O2O 中 ensemble 不确定度随在线数据收缩，排序连续滑移——\textbf{自动过渡，无日程}。对照：Cal-QL 值校准、RLPD 混采、DFP 的 $\lambda$ 加权 BC 锚皆为外置机制；这里防崩的是教师构造内生的 LCB 自动退火 $+$ 信任域自动步长（命题~\ref{prop:trust}）。
+
+\subsection{理论框架总览}\label{sec:theory}
+
+主文只列陈述；全部证明见附录~\ref{app:derivation}--\ref{app:extra}。
+
+\begin{theorem}[无似然 on-policy 蒸馏]\label{thm:opd}
+取高斯核 $k_h$，则 $\Vfield_{p,q}(x)=h^2[\nabla\log\tilde p_h(x)-\nabla\log\tilde q_h(x)]$（$\tilde p_h=p*\mathcal N(0,h^2I)$），故更新 \eqref{eq:actorloss} 是 $\KL(q_\theta\|\pi^*)$ 的 Wasserstein-2 梯度流的核平滑显式 Euler 步：reverse-KL 蒸馏所需的教师 score 与学生熵梯度分别由吸引项与排斥项以纯采样估计。均衡处 $\tilde q_h=\tilde\pi^*_h\Leftrightarrow q=\pi^*$（高斯平滑单射）：有限带宽只让路径近似，不动点不偏。
+\end{theorem}
+
+\begin{proposition}[教师改进保证与预算]\label{prop:improve}
+任意非降重加权 $w(\hat A)$ 诱导的教师满足 $\E_{p^+}[\hat A]\ge\E_{\rho}[\hat A]$；top-$K$-of-$N$ 满足 $\KL(p^+\|\rho)\le\log(N/K)$。
+\end{proposition}
+
+\begin{proposition}[监督位置与部署风险]\label{prop:deploy}
+设逐点蒸馏残差 $\mathrm{err}(x)\ge0$。on-policy 监督直接最小化部署风险 $\E_{q_\theta}[\mathrm{err}]$；off-policy 监督只控制 $\E_{p^+}[\mathrm{err}]$，且 $\E_{q_\theta}[\mathrm{err}]\le\|q_\theta/p^+\|_\infty\E_{p^+}[\mathrm{err}]$，密度比早期无界。
+\end{proposition}
+
+\begin{proposition}[内生信任域]\label{prop:trust}
+自归一化给出逐点界 $\|\Vfield(x)\|\le\max_{j,i}\|y^+_j-y^-_i\|$；共享噪声耦合给出 $W_2^2(\pi_{t+1},\pi_t)\lesssim\eta^2\E\|\Vfield\|^2$。每步策略移动正比于当前师生失配、均衡时自动归零；不含 Lipschitz 常数、无对偶变量。
+\end{proposition}
+
+\begin{proposition}[Offline 次优性界]\label{prop:offline}
+池支撑 $\subseteq$ 行为支撑、critic 误差 $\epsilon_Q$、$Q$ 对动作 $L_Q$-Lipschitz 时，对任意池支撑内对比策略 $\pi^\dagger$：
+$J(\pi^\dagger)-J(\hat\pi)\le\frac{1}{1-\gamma_{\mathrm{rl}}}\big(2\epsilon_Q+\lambda\sup_s\KL(\pi^\dagger\|\rho)+L_Q(c\,h+m\beta_{\mathrm{ref}}G)\big)$。
+\end{proposition}
+
+\begin{proposition}[熵与引导的均衡]\label{prop:ent}
+平滑总体极限下，$\zeta$ 加权排斥的稳态为 $q^*\propto(\pi^*)^{1/\zeta}$；优势引导的均衡为 $q^*=\alpha p^+-(\alpha-1)p^-$。
+\end{proposition}
+
+% =====================================================================
+\section{算法}\label{sec:algo}
+% =====================================================================
+
+\begin{algorithm}[H]
+\caption{OPDrift（统一主循环；三设定共享，差异仅为 \textsc{DataSource} 与 \textsc{Pool}）}
+\label{alg:master}
+\begin{algorithmic}[1]
+\Require $G_\theta(s,z,\alpha)$，EMA 副本 $G_{\bar\theta}$；$Q_{\psi_{1,2}}$ 与 target $Q_{\bar\psi}$；$N,K,m,\beta_{\mathrm{ref}},M,\eta,\zeta,\beta_{\mathrm{lcb}}$，$\alpha$ 集合
+\For{$\mathrm{step}=1,\dots,T$}
+  \State $(s,a,r,s')\leftarrow\textsc{DataSource}(\mathrm{setting})$ \Comment{offline: $\cD$；O2O: 50/50；online: replay}
+  \State \textbf{评估：}$a'\leftarrow\tanh G_\theta(s',z',\alpha{=}1)$；$y_{\mathrm{td}}\leftarrow r+\gamma_{\mathrm{rl}}\min_l Q_{\bar\psi_l}(s',a')$；更新 $\psi$（UTD 次）
+  \State \textbf{改进（教师程序，无梯度）：}$Y_0\leftarrow\textsc{Pool}(s,\mathrm{setting})$（式 \eqref{eq:pool}）
+  \State $\hat A_{\LCB}(y)\leftarrow\mathrm{mean}_l Q_{\psi_l}-\beta_{\mathrm{lcb}}\,\mathrm{std}_l Q_{\psi_l}-\mathrm{mean}_{Y_0}$（式 \eqref{eq:lcb}）
+  \State $Y^+\leftarrow\text{top-}K(Y_0,\hat A_{\LCB})$；$Y^-\leftarrow\text{bottom-}K(Y_0,\hat A_{\LCB})$
+  \For{$j=1,\dots,m$}\Comment{$Q$ 精化（式 \eqref{eq:refine}）}
+     \State $Y^+\leftarrow\Pi_{\cA}\big(Y^+ +\beta_{\mathrm{ref}}\nabla_a\hat Q_{\LCB}(s,Y^+)\big)$
+  \EndFor
+  \State \textbf{投影（OPD 蒸馏）：}采 $\alpha\sim p(\alpha)$；$X\leftarrow G_\theta(s,Z,\alpha)$，$|Z|=M$（antithetic）
+  \State $V\leftarrow V^+_{Y^+}(X)-\zeta V^-_X(X)-\tfrac{\gamma(\alpha)}{1-\gamma(\alpha)}V^-_{Y^-}(X)$（式 \eqref{eq:vfull}）
+  \State 更新 $\theta$ 以 $\cL_{\mathrm{actor}}=\|X-\sg(X+\eta V)\|^2$（式 \eqref{eq:actorloss}）
+  \State EMA 更新 $\bar\theta,\bar\psi$；记录 $\delta_t=\mathrm{RMS}(\eta V)/\mathrm{RMS}(X)$、核熵、池均优势
+\EndFor
+\State \Return 部署策略 $a=\tanh G_\theta(s,z,\alpha)$\Comment{1-NFE，教师被丢弃}
+\end{algorithmic}
+\end{algorithm}
+
+\begin{algorithm}[H]
+\caption{OPDrift-Offline}
+\label{alg:offline}
+\begin{algorithmic}[1]
+\Require 数据集 $\cD$；总步数 $T$；warmup $T_0\approx0.1T$
+\Statex \textbf{Phase 0：Drifting-BC 自举}（$\equiv$ 原文 robotics 的 1-NFE BC，(D3) 安全垫）
+\For{$t=1,\dots,T_0$}
+  \State $(s,a)\sim\cD$；教师 $Y^+=\{a_{\cD}(s)\}$（$K{=}1$，无过滤、无精化、$\zeta{=}1,\alpha{=}1$）；执行算法~\ref{alg:master} 投影步
+  \State critic 并行 SARSA 预训练：$y_{\mathrm{td}}=r+\gamma_{\mathrm{rl}}Q_{\bar\psi}(s',a'_{\cD})$\Comment{数据内动作，零 OOD}
+\EndFor
+\State 退出条件：BC 评估分数饱和（而非固定步数）
+\Statex \textbf{Phase 1：完整 OPDrift}
+\For{$t=T_0,\dots,T$}
+  \State 池 $Y_0=\{a_{\cD}(s)\}\cup\{G_{\bar\theta}(s,z_n)\}_{n=1}^{N-1}$；$\beta_{\mathrm{lcb}}=1.0$；UTD $=1$
+  \State 预算 $B$ 由 $0$ 线性 ramp 至 $\log(N/K)$（前 50k 步）\Comment{对冲早期 critic 噪声；只影响速度不影响不动点}
+  \State critic 目标切换为 $a'\sim G_\theta$；执行算法~\ref{alg:master} 主循环
+\EndFor
+\State 推理：$a=\tanh G_\theta(s,z,\alpha)$，$\alpha$ 在验证协议下选定（或报告整条 $\alpha$ 曲线）
+\end{algorithmic}
+\end{algorithm}
+
+\begin{algorithm}[H]
+\caption{OPDrift-O2O（无退火日程）}
+\label{alg:o2o}
+\begin{algorithmic}[1]
+\Require 算法~\ref{alg:offline} 的 $\theta,\psi$；在线 buffer $\mathcal B_{\mathrm{on}}=\varnothing$
+\For{$t=1,\dots,T_{\mathrm{online}}$}
+  \State 交互：$a=\tanh G_\theta(s,\sigma_b z,\alpha_{\mathrm{collect}})$，$\sigma_b=1.2$；$\mathcal B_{\mathrm{on}}\mathrel{+}=(s,a,r,s')$
+  \State batch $=50\%\,\cD+50\%\,\mathcal B_{\mathrm{on}}$（RLPD 混采）；UTD $=4$
+  \State 池 $Y_0=\{a_{\cD/\mathrm{buf}}(s)\}\cup\{G_{\bar\theta}(s,z_n)\}$\Comment{buffer 动作用\textbf{当前} critic 现打分，禁用存储时 return}
+  \State 执行算法~\ref{alg:master} 主循环
+\EndFor
+\Statex \textbf{无任何日程}：过渡由 (i) LCB 不确定度随在线数据收缩（排序自动滑移，\S\ref{sec:nobc}）与 (ii) 信任域自动步长（命题~\ref{prop:trust}）承担
+\State 报告：最终分 $+$ 在线阶段累积 regret（过渡崩塌检测）
+\end{algorithmic}
+\end{algorithm}
+
+\begin{algorithm}[H]
+\caption{OPDrift-Online（自举式 on-policy self-distillation）}
+\label{alg:online}
+\begin{algorithmic}[1]
+\State \textbf{Warmup}：前 5--10k 步均匀随机动作填 replay；critic 先行训练
+\For{$t=1,\dots,T$}
+  \State 交互：$a=\tanh G_\theta(s,\sigma_b z,\alpha_{\mathrm{collect}})$，$\sigma_b=1.5$
+  \State 池 $Y_0=\{G_{\bar\theta}(s,z_n)\}_{n=1}^{N}\cup\{a_{\mathrm{buf}}:\hat A>0\}$，保留 $10\%$ 未过滤样本；$\beta_{\mathrm{lcb}}=0$；UTD $=2$--$8$
+  \State 执行算法~\ref{alg:master} 主循环
+  \State （可选）$\zeta$ 熵对偶自整定：$\zeta\leftarrow\zeta+\kappa(\hat H_{\mathrm{tgt}}-\hat H_{\mathrm{kernel}}(X))$
+\EndFor
+\Statex \textbf{保守强度顺序}：早期 $B$ 小（$K$ 大）、$m=0$ 或极小步、$\zeta$ 偏大、replay 高优势动作作锚点；稳定期恢复默认 top-$K$、$m=2$、$\zeta\to1$
+\Statex 探索三件套：采集加温 $\sigma_b$、池保留未过滤候选、排斥系数 $\zeta$（命题~\ref{prop:ent}）
+\end{algorithmic}
+\end{algorithm}
+
+\paragraph{默认超参数。}$N/K=16/4$（$B=\log4$，扫 $K\in\{2,4,8\}$）；$m=2$，$\beta_{\mathrm{ref}}$ RMS 匹配小步（扫 $m\in\{0,2,4\}$）；$M=8$（antithetic）；$\eta=1.0$；核 $=$ 指数距离 median$\times\{0.5,1,2\}$；$\zeta=1.0$；$\alpha\in\{1,1.25,1.5,2\}$，$\gamma=1-1/\alpha$；$\beta_{\mathrm{lcb}}$：off $1.0$ / O2O $1.0$（自动收缩）/ on $0$；$\sigma_b=1.2$--$1.5$；EMA $5{\times}10^{-3}$；lr $3{\times}10^{-4}$；batch $256$；UTD $1/4/2$--$8$。
+
+% =====================================================================
+\section{实验设计}\label{sec:exp}
+% =====================================================================
+
+协议刻意对齐两篇基线论文：\textbf{offline 与 O2O 对齐 FQL}（官方 JAX 代码库改造约 300 行），\textbf{online 对齐 FlowRL}。统计：每任务 $\ge8$ seeds（online 模型自由基线 5 seeds 对齐 FlowRL），rliable IQM $+$ 95\% bootstrap CI，按 OGBench 惯例对超过最好成绩 95\% 者加粗。
+
+\subsection{Offline（FQL 协议）}
+
+\textbf{任务}（与 FQL 一致，73 任务量级）：OGBench 50 个 state-based singletask 任务——antmaze-large / antmaze-giant / humanoidmaze-medium / humanoidmaze-large / antsoccer-arena / cube-single / cube-double / scene / puzzle-3x3 / puzzle-4x4（各 5 变体，目标条件按 FQL 管线）；OGBench 5 个视觉操纵任务（预算允许时）；D4RL antmaze 6 任务 $+$ adroit 12 任务。
+
+\textbf{基线}：高斯类 BC、IQL、ReBRAC；扩散类 IDQL、SRPO、CAC；流类 FAWAC、FBRAC、IFQL、FQL；一步生成类 SSCP、OFQL；drifting 类 DFP。FQL 与 ReBRAC 为主对照。
+
+\textbf{口径}：OGBench 二值成功率、D4RL 归一化分；推理一律 1-NFE（$\alpha$ 验证单选，另附整条 $\alpha$ 曲线）。
+
+\subsection{Offline-to-Online（FQL 协议）}
+
+offline 预训练 1M 步后在线微调 1M 步（曲线横轴从 1M 起，对齐 FQL 图表）；任务取 FQL 的 O2O 套件（OGBench O2O $+$ D4RL antmaze/adroit 微调）。基线：IQL、ReBRAC、Cal-QL、RLPD、IFQL、FQL、DFP。口径：微调前后分数对、学习曲线、\textbf{在线阶段累积 regret}（无日程主张的直接证据）。
+
+\subsection{Online（FlowRL 协议）}
+
+\textbf{任务}（与 FlowRL 一致）：DMC easy \& middle（walker、quadruped 域 3 任务）；DMC hard（dog: stand/walk/trot/run，$s\in\R^{223},a\in\R^{38}$；humanoid: walk/run）；HumanoidBench 不需灵巧手的 Unitree H1 locomotion 任务。
+
+\textbf{基线}：SAC、TD3、QVPO（扩散 online SOTA）、FlowRL、PODPO（drifting online 正面对照）、TD-MPC2（model-based 参考线，3 seeds）。
+
+\textbf{口径}：1M 交互步样本效率曲线 $+$ 最终分；另报单步推理延迟与每环境步训练耗时（1-NFE 与无 BPTT 的效率主张）。
+
+\subsection{主张--实验对应（预注册）}
+
+\begin{center}\small
+\begin{tabular}{p{0.8cm}p{4.8cm}p{4.6cm}p{3.6cm}}
+\toprule
+主张 & 内容 & 实验 & 若证伪 \\
+\midrule
+C1 内化 & 训练后 1-NFE 学生 $\ge$ 自己的 BoN-16 搜索教师；内化率 $\iota\to1$；对照 DFP 部署仍需 BoN & $\iota$ 训练曲线；与 DFP 同推理预算（1-NFE vs 1-NFE）对比 & ``摊销搜索''叙事降级，$\iota$ 曲线仍为诊断贡献 \\
+C2 监督位置 & 同一教师，off-policy 蒸馏（对 $Y^+$ 流匹配/配对回归）显著更差 & 双峰 toy（跨模式重心落点频率）$+$ 全基准同教师双版本 & \textbf{核心主张死亡}；预注册，第一周先跑 toy \\
+C3 单损失$+$池竞争 & 无 BC 损失、无日程 $\ge$ DFP 双损失与 FQL 蒸馏$+\alpha Q$ & O2O regret；$\lambda/\alpha$ 敏感性 vs 零对应超参 & 退回显式混合权重（仍无日程） \\
+C4 引导谱系 & 单 $\alpha$ 条件模型部署扫 $\alpha$ 的曲线 $\supseteq$ FQL 逐 $\alpha$ 重训包络；低优势负极 online 有益（反 PODPO） & 性能--$\alpha$ 曲线（一条线 vs FQL 离散重训点）；positive-only 消融 & 引导整体砍掉，主线不受影响 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\textbf{辅助消融}：排斥项关（熵塌缩）；$m=0$（回声室检验，亦为与 DFP 教师的直接对照）；$N/K$ 扫描；LCB 关；软倾斜 vs top-$K$；单温度 vs 多温度核。\quad
+\textbf{诊断指标}：$\delta_t$（离均衡距离）、核熵（塌缩）、池均优势（回声室）、$Q$--MC 偏差（过估计）、OOD 动作率（支撑泄漏）、内化率 $\iota$。\quad
+\textbf{算力}：state-based 单卡可跑；全矩阵约 2500--3500 GPU$\cdot$h。
+
+% =====================================================================
+\appendix
+\section{完整推导：从 KL 正则化策略改进到算法}\label{app:derivation}
+% =====================================================================
+
+本附录从 \S1 的已有条件出发，从前到后推出算法~\ref{alg:master} 的每个组件。
+
+\subsection{闭式解 \eqref{eq:pistar} 的推导}\label{app:closedform}
+对 $\mathcal J[\pi]=\int\pi\hat Q-\lambda\int\pi\log\frac{\pi}{\rho}+\nu(\int\pi-1)$ 取变分：
+\[
+\frac{\delta\mathcal J}{\delta\pi}(a)=\hat Q(a)-\lambda\Big(\log\frac{\pi(a)}{\rho(a)}+1\Big)+\nu=0
+\;\Longrightarrow\;
+\pi(a)\propto\rho(a)e^{\hat Q(a)/\lambda}.
+\]
+目标严格凹于 $\pi$，解唯一；$\hat Q\to\hat A$ 只移动被 $Z$ 吸收的常数。\hfill$\blacksquare$
+
+\subsection{问题陈述}\label{app:problem}
+在约束 \textbf{(C1)} $\pi_\theta$ 只可采样、\textbf{(C2)} $\rho$ 只可采样且 $Z$ 不可计算、\textbf{(C3)} 监督施加在学生自己的样本上、\textbf{(C4)} 推理 1-NFE 之下，构造把 $\pi_\theta$ 推向 $\pi^*$ \eqref{eq:pistar} 的迭代算法。以下证明 (C1)--(C4) 几乎唯一地确定了算法。
+
+\subsection{Step 1：投影目标的选择与参数空间路线的排除}\label{app:step1}
+由 (C3)，散度的期望必须取在 $q_\theta:=\pi_\theta(\cdot|s)$ 上，唯一指向 reverse KL：
+\begin{equation}\label{eq:revkl}
+F(q_\theta):=\KL(q_\theta\,\|\,\pi^*)=\E_{x\sim q_\theta}\big[\log q_\theta(x)-\log\pi^*(x)\big].
+\end{equation}
+（forward KL 的期望在 $\pi^*$ 上，监督在教师样本——违反 (C3)；部署风险失控见附录~\ref{app:deploy}。）参数空间直接下降需要 $\log q_\theta$（重参数化密度梯度）与 $\log\pi^*$ 中的 $\log\rho$，由 (C1)(C2) 均不可得：\textbf{参数空间路线不存在无偏实现}。LLM 的 OPD 能走通正因 softmax 策略两个 log-prob 都有。
+
+\subsection{Step 2：Wasserstein 空间中 \eqref{eq:revkl} 的梯度流}\label{app:step2}
+\textbf{第一变分}：对 $q_\epsilon=q+\epsilon\varphi$（$\int\varphi=0$），$\frac{d}{d\epsilon}F(q_\epsilon)\big|_0=\int\varphi(\log\frac q{\pi^*}+1)$，故 $\frac{\delta F}{\delta q}=\log\frac q{\pi^*}+1$。
+\textbf{梯度流}：质量沿 $v=-\nabla\frac{\delta F}{\delta q}$ 输运：
+\begin{equation}\label{eq:w2flow}
+\partial_t q_t=-\nabla\!\cdot\!(q_t v_t),\qquad
+v_t(x)=\nabla\log\pi^*(x)-\nabla\log q_t(x).
+\end{equation}
+\textbf{耗散}：$\frac{d}{dt}F(q_t)=\int(\log\frac{q_t}{\pi^*}+1)[-\nabla\cdot(q_tv_t)]\overset{\text{分部}}{=}-\int q_t\|\nabla\log\frac{q_t}{\pi^*}\|^2\le0$。
+\textbf{决定性观察}：\eqref{eq:w2flow} 只需要两个 score：
+\begin{equation}\label{eq:vdecomp}
+v(x)=\underbrace{\nabla\log\rho(x)}_{\text{只有样本}}
++\underbrace{\tfrac1\lambda\nabla\hat A(s,x)}_{\text{critic 解析给出}}
+-\underbrace{\nabla\log q_\theta(x)}_{\text{只有样本}},
+\end{equation}
+且 $\log Z$ 梯度为零——归一化常数问题在 score 层面消失；速度场在当前分布样本处求值——(C3) 自动满足。剩余困难收缩为：从样本估计 score。
+
+\subsection{Step 3：核平滑 score 估计——漂移场的导出}\label{app:score}
+\begin{lemma}[平滑 score 恒等式]\label{lem:score}
+取高斯核 $k_h(x,y)=\exp(-\|x-y\|^2/2h^2)$，$\tilde p_h:=p*\mathcal N(0,h^2I)$，则
+$\Vfield^+_p(x)=h^2\,\nabla_x\log\tilde p_h(x)$。
+\end{lemma}
+\begin{proof}
+$\tilde p_h(x)\propto\int k_h(x,y)p(y)dy$，且 $\nabla_xk_h=k_h\frac{y-x}{h^2}$，故
+$\nabla_x\log\tilde p_h=\frac{\int\nabla_xk_h\,p}{\int k_h\,p}=\frac1{h^2}\Vfield^+_p(x)$。
+\end{proof}
+（指数距离核对应 Laplace 型平滑，同型；一般核见 arXiv:2603.09936。）代入 \eqref{eq:vdecomp}：
+\begin{equation}\label{eq:vhat}
+\hat v_h(x)=\frac1{h^2}\big[\Vfield^+_{\pi^*}(x)-\Vfield^+_{q_\theta}(x)\big]
+=\frac1{h^2}\Vfield_{\pi^*,\,q_\theta}(x),
+\end{equation}
+\textbf{即漂移场 \eqref{eq:driftfield}，正样本 $\sim\pi^*$、负样本 $\sim q_\theta$}——\S\ref{sec:pre-drift} 的已有条件成为推导的结果。注记：(i) (C1)(C2)(C3) 全部满足；(ii) \textbf{有限带宽的均衡精确}：高斯平滑单射（特征函数无零点），$\tilde q_h=\tilde\pi^*_h\Leftrightarrow q=\pi^*$——平滑只让路径近似（速度偏差 $O(h^2)$，blob-method 型正则化），不动点不偏（附录~\ref{app:identify}）；(iii) 反对称 (D1) 保证均衡处场归零——损失数值即离目标距离。
+
+\subsection{Step 4：从粒子到参数——摊销步}\label{app:amortize}
+\eqref{eq:vhat} 给出粒子更新 $x\leftarrow x+\eta\Vfield(x)$。取损失 \eqref{eq:actorloss}，在 $\theta=\theta_t$ 处：
+\[
+\nabla_\theta\cL_{\mathrm{actor}}\big|_{\theta_t}
+=-2\eta\,\E_z\big[J_z^{\top}\Vfield(x_z)\big],\qquad J_z:=\partial_\theta G_\theta(s,z)\big|_{\theta_t}.
+\]
+一步学习率 $\varepsilon$ 的 SGD 后输出的一阶变化：
+\begin{equation}\label{eq:ntk}
+\Delta G(s,z)=2\eta\varepsilon\,\E_{z'}\big[\Theta(z,z')\,\Vfield(x_{z'})\big],\qquad
+\Theta(z,z'):=J_zJ_{z'}^{\top},
+\end{equation}
+即输出沿\emph{经切线核 $\Theta$ 平滑的}漂移场移动；理想容量极限下恰为显式 Euler 步。stop-gradient 回避了对 $\Vfield$（依赖 $q_\theta$）的微分——(C1) 禁止的项。\textbf{至此``投影''半边完整（定理~\ref{thm:opd}）}；剩余问题：$\pi^*$ 的样本——``改进''半边。
+
+\subsection{Step 5：教师采样化——三级构造}\label{app:teacher}
+
+\subsubsection{级一：倾斜恒等式}\label{app:tilt}
+\begin{lemma}[核权重倾斜]\label{lem:tilt}
+对任意正权函数 $g$：
+$\dfrac{\E_{\rho}[g(y)k(x,y)(y-x)]}{\E_{\rho}[g(y)k(x,y)]}=\Vfield^+_{\tilde\rho}(x)$，$\tilde\rho:=\rho g/\E_\rho[g]$。
+\end{lemma}
+\begin{proof}
+分子分母同除 $\E_\rho[g]$，识别 $\tilde\rho$ 即可。
+\end{proof}
+取 $g=e^{\hat A/\lambda}$ 则 $\tilde\rho=\pi^*$，且 \textbf{$Z$ 在比值中消去}——(C2) 的归一化障碍被场的自归一化吸收。有限样本实现：吸引 softmax 的 logits 取 $-\|x-y_n\|/\tau+\hat A(s,y_n)/\lambda$（自归一化重要性采样），一行代码。
+
+\subsubsection{级二：top-$K$-of-$N$ 与 KL 预算}\label{app:budget}
+指数权重在 $\hat A$ 重尾时方差爆炸；秩基替代为 top-$K$ 均匀加权（$g=\mathbb 1[\hat A\ge\hat A_{(K)}]$，权重有界）。
+\begin{lemma}[KL 预算]\label{lem:budget}
+$Y_1,\dots,Y_N\overset{iid}{\sim}\rho$，打分连续，top-$K$ 均匀选取的诱导分布 $p^+_{K,N}$ 满足
+$\frac{dp^+_{K,N}}{d\rho}(y)\le\frac NK$，故 $\KL(p^+_{K,N}\|\rho)\le\log\frac NK$；$K=1$ 时精确值 $\log N-\frac{N-1}N$。
+\end{lemma}
+\begin{proof}
+可交换性下 $\Pr[\text{选中}Y_1|Y_1=y]=\frac1K\Pr[y\in\text{top-}K\text{ of }\{y,Y_2,\dots,Y_N\}]$，选中样本边缘密度 $=N\rho(y)\times$该概率，概率因子 $\le1$ 给上界；KL 为 log 密度比的期望。$K=1$：$\frac{dp^+}{d\rho}=NF^{N-1}$，$F(s(Y^*))\overset d=U_{(N)}$，$\E[\log U_{(N)}]=-\frac1N$，代入即得。
+\end{proof}
+
+\subsubsection{级三：$Q$ 精化——支撑扩展的导出}\label{app:refine}
+倾斜只能重排 $\suppp(\rho)$ 内的质量。考虑形变映射 $T_\beta:=\mathrm{id}+\beta\nabla_a\hat Q(s,\cdot)$ 的 pushforward。其无穷小生成元：对任意测试函数 $\varphi$，
+\[
+\frac{d}{d\beta}\int\varphi\,d\big[(T_\beta)_\#p\big]\Big|_{\beta=0}
+=\int\nabla\varphi\cdot\nabla\hat Q\,dp
+\;\Longleftrightarrow\;
+\partial_\beta p=-\nabla\!\cdot\!(p\,\nabla\hat Q),
+\]
+而泛函 $\mathcal E(p)=\E_p[\hat Q]$ 的 $W_2$ 梯度\emph{上升}流恰为此式（$\delta\mathcal E/\delta p=\hat Q$，速度 $=\nabla\hat Q$）。故\textbf{$m$ 步、步长 $\beta_{\mathrm{ref}}$ 的粒子 $Q$ 上升 $=$ 对教师分布执行时长 $m\beta_{\mathrm{ref}}$ 的期望价值 $W_2$ 上升流}。直接读出：支撑泄漏半径 $\le m\beta_{\mathrm{ref}}\sup\|\nabla\hat Q\|$；critic 误差方向偏置 $\le m\beta_{\mathrm{ref}}\sup\|\nabla\hat Q-\nabla Q\|$。综合教师分布：
+\begin{equation}\label{eq:teacherdist}
+p^+=\big(T^{\,m}_{\beta_{\mathrm{ref}}}\big)_\#\;\mathrm{tilt}_{K,N}(\rho).
+\end{equation}
+
+\subsection{Step 6：排斥系数与熵——式 \eqref{eq:zetaeq} 的推导}\label{app:entropy}
+分解 $F(q)=\mathrm{CE}(q,\pi^*)-H(q)$。两项的 $W_2$ 速度场：$v_{\mathrm{CE}}=\nabla\log\pi^*$（吸引项），$v_{-H}=-\nabla\log q$（排斥项）。吸引单独 $=$ 无熵正则的 mode-seeking（必然塌缩——原文 attraction-only 崩溃机理）；排斥单独 $=$ 热流。给排斥乘 $\zeta>0$ 即泛函 $F_\zeta=\mathrm{CE}-\zeta H$，驻点条件 $\nabla\log\pi^*=\zeta\nabla\log q^*$ 解得 $q^*\propto(\pi^*)^{1/\zeta}\propto\rho^{1/\zeta}e^{\hat A/(\lambda\zeta)}$。$\zeta<1$ 时需可积性（紧支撑光滑分布满足）；有限样本下 $\zeta$ 语义需实验标定。\hfill$\blacksquare$
+
+\subsection{Step 7：优势引导——式 \eqref{eq:guideeq} 的推导}\label{app:guidance}
+负样本取混合 $\tilde q=(1-\gamma)q_\theta+\gamma p^-$（$p^-=$ 池底低优势分布）。由 (D1)（可辨识条件下场归零 $\Leftrightarrow$ 吸引分布 $=$ 负样本分布），均衡条件 $\tilde q=p^+$ 解得
+\[
+q^*=\alpha p^+-(\alpha-1)p^-,\qquad\alpha=\tfrac1{1-\gamma}\ge1,
+\]
+与原文 CFG 逐字同构。强外推下右端可为符号测度，均衡不可精确达成、训练逼近其正部（与 CFG 自身 caveat 相同）；构造严格沿 (D2)，不引入新加权方式。$\alpha$-conditioning：训练采 $\alpha\sim p(\alpha)$、按 $\gamma(\alpha)=1-1/\alpha$ 配负样本、网络条件于 $\alpha$；推理自由指定。\hfill$\blacksquare$
+
+\subsection{Step 8：LCB 的必要性——阶统计}\label{app:lcb}
+\begin{proposition}
+$\hat Q_n=Q_n+\sigma_Q\xi_n$，$\xi_n$ 次高斯，则 $\E[\max_{n\le N}\xi_n]\le\sigma_Q\sqrt{2\log N}$。
+\end{proposition}
+\begin{proof}
+$e^{t\E\max\xi}\le\E e^{t\max\xi}\le Ne^{t^2/2}$，取 $t=\sqrt{2\log N}$。
+\end{proof}
+当优势分辨率 $<\sigma_Q\sqrt{2\log N}$ 时 top-$K$ 选出的是噪声（offline 早期与 O2O 切换期最危险）；LCB 以 ensemble 离散度估计 $\sigma_Q$ 并从打分中扣除。
+
+\subsection{收束：完整算法与外层迭代语义}\label{app:assemble}
+把 Step 2--8 按依赖串起：教师程序 \eqref{eq:teacherdist} $\to$ 漂移场 \eqref{eq:vhat}（加 $\zeta$、引导负极）$\to$ 摊销回归 \eqref{eq:actorloss} $\to$ 标准 TD——即算法~\ref{alg:master}，\textbf{已无自由度}。设每轮内层蒸馏到接近均衡（不动点 $=$ 平滑教师），则外层（$\rho$ 含 EMA 自身时）的不动点序列
+\[
+\pi_{k+1}\approx\big(T^m_\beta\big)_\#\Big(\pi_k\,e^{\hat A_k/\lambda}\Big),
+\qquad \KL(\pi_{k+1}\|\pi_k)\lesssim B+O(m\beta_{\mathrm{ref}}),
+\]
+即\textbf{带预算的 mirror descent 改进 $+$ 价值方向的支撑输运}的交替——广义策略迭代；critic 误差 $\epsilon_Q$、预算 $B$、蒸馏失配 $\delta_t$ 三个误差源各有独立旋钮。
+
+% =====================================================================
+\section{额外理论分析}\label{app:extra}
+% =====================================================================
+
+\subsection{单调改进（命题~\ref{prop:improve} 前半）}\label{app:improve}
+\begin{proof}
+i.i.d.\ 副本 $A,A'$：$w$ 非降 $\Rightarrow(w(A)-w(A'))(A-A')\ge0$，取期望得 $\mathrm{Cov}(w(A),A)\ge0$；而 $\E_{\tilde\rho}[A]-\E_\rho[A]=\mathrm{Cov}(w(A),A)/\E_\rho[w(A)]\ge0$，非退化条件下严格。
+\end{proof}
+
+\subsection{监督位置与部署风险（命题~\ref{prop:deploy}）}\label{app:deploy}
+\begin{proof}
+H\"older：$\E_{q}[\mathrm{err}]=\int\frac{q}{p^+}\mathrm{err}\,dp^+\le\|q/p^+\|_\infty\E_{p^+}[\mathrm{err}]$。蒸馏早期 $q$ 在 $p^+$ 低密度区必有质量，比值无界；序贯设定经 DAgger 论证复合为 $O(T^2)$ vs $O(T)$（Ross et al.\ 2011）。\eqref{eq:actorloss} 的数值按定义即部署风险。
+\end{proof}
+
+\subsection{内生信任域（命题~\ref{prop:trust}）}\label{app:trust}
+\begin{proof}
+(i) 联合形式 $\Vfield(x)=\sum_{j,i}\tilde w_{ji}(y^+_j-y^-_i)$（$\tilde w_{ji}\ge0,\sum=1$）后由凸组合与三角不等式得逐点界；核局域化使权重集中于近邻对。(ii) $W_2$ 取耦合下确界，共享 $z$ 是特定耦合：$W_2^2(\pi_{t+1},\pi_t)\le\E_z\|G_{\theta_{t+1}}-G_{\theta_t}\|^2$，由 \eqref{eq:ntk} 一阶展开 $\approx\eta^2\E\|\Vfield\|^2$。
+\end{proof}
+
+\subsection{Offline 次优性界（命题~\ref{prop:offline}）}\label{app:subopt}
+\begin{proof}[证明思路]
+(1) \eqref{eq:pistar} 的变分性质：$\E_{\pi^*}[\hat Q]\ge\E_{\pi^\dagger}[\hat Q]-\lambda\KL(\pi^\dagger\|\rho)$；(2) 池支撑内两次替换 $\hat Q\to Q^{\hat\pi}$ 损失 $2\epsilon_Q$；(3) 平滑与精化把不动点移出 $\pi^*$ 至多 $W_1$ 距离 $ch+m\beta_{\mathrm{ref}}G$，Kantorovich 对偶 $+$ Lipschitz 转为价值损失；(4) performance difference lemma 收尾。三项对应三旋钮；约束是教师构造的副产品而非外加惩罚。
+\end{proof}
+
+\subsection{高斯解析特例：收缩率}\label{app:gauss}
+$q=\mathcal N(m_q,\sigma^2I)$，$p^+=\mathcal N(m_p,\sigma^2I)$，高斯核带宽 $h$：$\Vfield(x)=\frac{h^2}{\sigma^2+h^2}(m_p-m_q)$（常向量场），
+\[
+W_2(q_{t+1},p^+)=\Big(1-\eta\tfrac{h^2}{\sigma^2+h^2}\Big)W_2(q_t,p^+),\qquad
+W_2(q_{t+1},q_t)=\eta\tfrac{h^2}{\sigma^2+h^2}W_2(q_t,p^+),
+\]
+同一式给出线性收缩率与信任域。一般对数凹情形可经 LSI $+$ blob 方法得指数收缩；多峰目标的 LSI 常数指数退化即探索困难的形式化面孔——与 $\zeta$、采集加温的必要性闭环。
+
+\subsection{移动教师的跟踪性（O2O 无日程的依据）}\label{app:track}
+\begin{lemma}
+设每步更新对当前不动点 $\pi^\star_t$ 是 $W_2$ 意义 $\rho_c$-收缩，教师不动点漂移 $\le\varepsilon_t$，则 $e_t:=W_2(\pi_t,\pi^\star_t)$ 满足 $e_{t+1}\le\rho_c e_t+\varepsilon_t$，故 $\limsup_t e_t\le\bar\varepsilon/(1-\rho_c)$。
+\end{lemma}
+\begin{proof}
+三角不等式 $+$ 收缩 $+$ 几何级数。
+\end{proof}
+含义：教师变形速度（由 LCB 不确定度收缩速率决定）慢于蒸馏收缩时学生一致跟踪——排序竞争式过渡的稳定性论据。
+
+\subsection{均衡可辨识性}\label{app:identify}
+$\Vfield\equiv0\Rightarrow q=\pi^*$ 需核条件：高斯平滑下 $\tilde q_h=\tilde p_h\Leftrightarrow q=p$（高斯特征函数无零点，卷积单射）；一般核用原文附录 C.1 的基展开非退化条件。引导情形 \eqref{eq:guideeq} 右端为符号测度时训练逼近其正部（toy 标定，预注册）。
+
+% =====================================================================
+\section{实现细节}\label{app:impl}
+% =====================================================================
+
+\subsection{漂移引擎数值规范（严格对齐原文）}
+距离阵 fp32；log-space softmax，EPS $=10^{-8}$；$\tau$ 下限 $10^{-3}$；归一化栈：沿 $y$ 轴 softmax $\to$ 沿 $x$ 轴二次 softmax $\to$ 多温度（median $\times\{0.5,1,2\}$）各自 RMS 归一后求和；$\zeta$ 作用位置：吸引/排斥分支\emph{分别} RMS 归一后按 $1:\zeta$ 加权；软倾斜（引理~\ref{lem:tilt}）实现为吸引 logits 加 $\hat A/\lambda$，默认硬 top-$K$、软档作消融；复杂度每温度 $O(B(MK+M^2)d)$，低于 actor 单次前向的 1\%，瓶颈为候选生成（EMA 一次批量前向）。
+
+\subsection{任务变体}
+目标条件（OGBench）：$G_\theta(s,g,z,\alpha)$、$Q(s,a,g)$，hindsight 重标注照抄 FQL，优势基线 $=$ 池均值。动作分块（Robomimic）：输出 $H\times d$ 展平块，核距离 $=$ 逐步均值距离，critic 用首动作。视觉（stretch）：共享 CNN 编码器（actor 分支 stop-grad），漂移可切特征空间（原文机制）。
+
+\subsection{基线作为本推导的退化分支}
+\begin{center}\small
+\begin{tabular}{p{1.6cm}p{2.6cm}p{3.4cm}p{1.9cm}p{2.5cm}}
+\toprule
+方法 & 目标 $\pi^*$ & 投影散度/估计器 & 监督位置 & 教师访问方式 \\
+\midrule
+AWR/CRR & $\mu e^{A/\lambda}$ & forward KL / 加权 MLE & 数据样本 & 似然 \\
+IDQL & $\mu\cdot w$ & 不投影（推理时重排） & --- & 样本 \\
+FQL & 蒸馏与改进分离 & 配对映射回归 $+$ 外挂 $\alpha Q$ & 教师映射 & 噪声-动作映射 \\
+SSCP/OFQL & 同上 & 捷径/平均速度静态拟合 $+$ 外挂 $Q$ & 流路径样本 & 映射 \\
+SRPO & $\mu e^{Q/\lambda}$ & reverse-KL（预训 score 网络） & 学生样本 & score 网络 \\
+FlowRL & buffer 倾斜 & 加权 CFM $+$ 外置 $W_2$ 对偶 & 教师样本 & 样本 \\
+DFP & top-$K$ 重排 & drifting，双损失 & 学生样本 & 样本 \\
+PODPO & 正优势 attract-only & drifting 无排斥 & 学生样本 & 样本 \\
+\textbf{OPDrift} & $(T^m_\beta)_\#(\rho e^{\hat A/\lambda})$，$\alpha$ 引导 & reverse-KL $W_2$ 流（漂移） & \textbf{学生样本} & \textbf{纯样本（程序）} \\
+\bottomrule
+\end{tabular}
+\end{center}
+表的读法：``教师访问方式 $=$ 纯样本''是与全部蒸馏类方法的分界（只有漂移场能消费程序型教师）；``监督位置 $=$ 学生样本''是与全部拟合类方法的分界（OPD 的定义性特征）。两条分界各由一个预注册实验把守（C1、C2）。
+
+\end{document}

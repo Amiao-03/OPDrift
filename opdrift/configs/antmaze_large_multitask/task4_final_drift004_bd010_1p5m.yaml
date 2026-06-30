@@ -1,0 +1,26 @@
+name: task4_final_drift004_bd010_1p5m
+mode: opdrift-hybrid-driftbc-n01-d10
+offline_task: ogbench-antmaze-large-navigate-task4
+default_seed: 0
+run_group: ANTL_T4_FINAL_DRIFT004_BD010_1P5M
+offline_steps: 1500000
+eval_interval: 100000
+eval_episodes: 50
+log_interval: 5000
+save_interval: 100000
+selection_metric: evaluation/success
+selection_policy: best_intermediate_checkpoint
+notes: "Task4 frozen final config after seed0 full-window sweep; source=ANTL_T4_DRIFT004_BD010_1P5M."
+agent_overrides:
+  agent.normalize_q_loss: false
+  agent.actor_q_agg: mean
+  agent.target_action_source: actor
+  agent.eval_action_source: actor
+  agent.eval_num_samples: 1
+  agent.opd_neg_weight: 0.01
+  agent.behavior_distill_coef: 10.0
+  agent.behavior_drift_coef: 0.1
+  agent.drift_coef: 0.04
+  agent.q_coef: 1.0
+  agent.enable_guidance: false
+  agent.enable_refine: true

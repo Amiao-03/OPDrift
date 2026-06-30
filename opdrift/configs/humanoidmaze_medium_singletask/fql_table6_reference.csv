@@ -1,0 +1,6 @@
+task,env,discount,iql_alpha,rebrac_alpha1,rebrac_alpha2,idql_n,srpo_beta,cac_eta,fawac_alpha,fbrac_alpha,ifql_n,fql_alpha
+1,humanoidmaze-medium-navigate-singletask-task1-v0,0.995,10,0.01,0.01,32,0.3,0.03,3,30,32,30
+2,humanoidmaze-medium-navigate-singletask-task2-v0,0.995,10,0.01,0.01,32,0.3,0.03,3,30,32,30
+3,humanoidmaze-medium-navigate-singletask-task3-v0,0.995,10,0.01,0.01,32,0.3,0.03,3,30,32,30
+4,humanoidmaze-medium-navigate-singletask-task4-v0,0.995,10,0.01,0.01,32,0.3,0.03,3,30,32,30
+5,humanoidmaze-medium-navigate-singletask-task5-v0,0.995,10,0.01,0.01,32,0.3,0.03,3,30,32,30

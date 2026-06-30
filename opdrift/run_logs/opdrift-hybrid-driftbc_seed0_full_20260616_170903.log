@@ -1,0 +1,31 @@
+Gym has been unmaintained since 2022 and does not support NumPy 2.0 amongst other critical functionality.
+Please upgrade to Gymnasium, the maintained drop-in replacement of Gym, or contact the authors of your software and request that they upgrade.
+See the migration guide at https://gymnasium.farama.org/introduction/migration_guide/ for additional information.
+/home/zym/miniconda3/envs/fql/lib/python3.10/site-packages/Cython/Distutils/old_build_ext.py:15: DeprecationWarning: dep_util is Deprecated. Use functions from setuptools instead.
+  from distutils.dep_util import newer, newer_group
+/home/zym/miniconda3/envs/fql/lib/python3.10/site-packages/Cython/Distutils/old_build_ext.py:15: DeprecationWarning: dep_util is Deprecated. Use functions from setuptools instead.
+  from distutils.dep_util import newer, newer_group
+<frozen importlib._bootstrap>:283: DeprecationWarning: the load_module() method is deprecated and slated for removal in Python 3.12; use exec_module() instead
+<frozen importlib._bootstrap>:283: DeprecationWarning: the load_module() method is deprecated and slated for removal in Python 3.12; use exec_module() instead
+wandb: WARNING `start_method` is deprecated and will be removed in a future version of wandb. This setting is currently non-functional and safely ignored.
+Traceback (most recent call last):
+  File "/home/zym/zym/OPDrift/opdrift/offline_o2o/main.py", line 231, in <module>
+    app.run(main)
+  File "/home/zym/miniconda3/envs/fql/lib/python3.10/site-packages/absl/app.py", line 367, in run
+    _run_main(main, args)
+  File "/home/zym/miniconda3/envs/fql/lib/python3.10/site-packages/absl/app.py", line 312, in _run_main
+    sys.exit(main(argv))
+  File "/home/zym/zym/OPDrift/opdrift/offline_o2o/main.py", line 57, in main
+    setup_wandb(project='fql', group=FLAGS.run_group, name=exp_name)
+  File "/home/zym/zym/OPDrift/opdrift/offline_o2o/utils/log_utils.py", line 90, in setup_wandb
+    run = wandb.init(**init_kwargs)
+  File "/home/zym/miniconda3/envs/fql/lib/python3.10/site-packages/wandb/sdk/wandb_init.py", line 1491, in init
+    init_settings.run_tags = tuple(tags)
+  File "/home/zym/miniconda3/envs/fql/lib/python3.10/site-packages/pydantic/main.py", line 1049, in __setattr__
+    setattr_handler(self, name, value)  # call here to not memo on possibly unknown fields
+  File "/home/zym/miniconda3/envs/fql/lib/python3.10/site-packages/pydantic/main.py", line 112, in <lambda>
+    'validate_assignment': lambda model, name, val: model.__pydantic_validator__.validate_assignment(model, name, val),  # pyright: ignore[reportAssignmentType]
+pydantic_core._pydantic_core.ValidationError: 1 validation error for Settings
+run_tags
+  Value error, Tag 'opdrift_antmaze_larg...01_DISTILL10_1M_FULL' is 66 characters. Tags must be between 1 and 64 characters [type=value_error, input_value=('opdrift_antmaze_large_t...G01_DISTILL10_1M_FULL',), input_type=tuple]
+    For further information visit https://errors.pydantic.dev/2.13/v/value_error

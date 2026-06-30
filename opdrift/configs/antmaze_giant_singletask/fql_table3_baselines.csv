@@ -1,0 +1,6 @@
+task,env,bc_mean,bc_std,iql_mean,iql_std,rebrac_mean,rebrac_std,idql_mean,idql_std,srpo_mean,srpo_std,cac_mean,cac_std,fawac_mean,fawac_std,fbrac_mean,fbrac_std,ifql_mean,ifql_std,fql_mean,fql_std,best_method,best_mean,best_std,tie_95_mean
+1,antmaze-giant-navigate-singletask-task1-v0,0,0,0,0,27,22,0,0,0,0,0,0,0,0,0,1,0,0,4,5,ReBRAC,27,22,25.65
+2,antmaze-giant-navigate-singletask-task2-v0,0,0,1,1,16,17,0,0,0,0,0,0,0,0,4,7,0,0,9,7,ReBRAC,16,17,15.20
+3,antmaze-giant-navigate-singletask-task3-v0,0,0,0,0,34,22,0,0,0,0,0,0,0,0,0,0,0,0,0,1,ReBRAC,34,22,32.30
+4,antmaze-giant-navigate-singletask-task4-v0,0,0,0,0,5,12,0,0,0,0,0,0,0,0,9,4,0,0,14,23,FQL,14,23,13.30
+5,antmaze-giant-navigate-singletask-task5-v0,1,1,19,7,49,22,0,1,0,0,0,0,0,0,6,10,13,9,16,28,ReBRAC,49,22,46.55

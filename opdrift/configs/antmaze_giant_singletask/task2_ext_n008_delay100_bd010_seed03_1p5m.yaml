@@ -1,0 +1,31 @@
+name: giant_task2_ext_n008_delay100_bd010_seed03_1p5m
+mode: opdrift-hybrid-driftbc-n01-d10
+offline_task: ogbench-antmaze-giant-navigate-task2
+default_seed: 3
+run_group: ANTG_T2_EXT_N008_DELAY100_BD010_1P5M
+offline_steps: 1500000
+eval_interval: 100000
+eval_episodes: 50
+log_interval: 5000
+save_interval: 100000
+restore_path: exp/fql/ANTG_T2_N008_DELAY100_BD010_1M/sd003_20260622_220333
+restore_epoch: 1000000
+start_step: 1000000
+selection_metric: evaluation/success
+selection_policy: best_contiguous_window3
+notes: "Task2 seed3 continuation from 1M to 1.5M because 1M still improves."
+agent_overrides:
+  agent.normalize_q_loss: false
+  agent.actor_q_agg: mean
+  agent.target_action_source: actor
+  agent.eval_action_source: actor
+  agent.eval_num_samples: 1
+  agent.opd_neg_weight: 0.008
+  agent.behavior_distill_coef: 10.0
+  agent.behavior_drift_coef: 0.1
+  agent.drift_coef: 0.05
+  agent.q_coef: 1.0
+  agent.q_start_steps: 100000
+  agent.refine_start_steps: 100000
+  agent.enable_guidance: false
+  agent.enable_refine: true

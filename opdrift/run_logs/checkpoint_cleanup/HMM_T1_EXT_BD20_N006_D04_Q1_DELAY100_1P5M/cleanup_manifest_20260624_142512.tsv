@@ -1,0 +1,15 @@
+action	path	step	bytes	reason
+DELETE	sd000_20260624_113734/params_1100000.pkl	1100000	70743643	redundant-checkpoint
+DELETE	sd000_20260624_113734/params_1200000.pkl	1200000	70743643	redundant-checkpoint
+DELETE	sd000_20260624_113734/params_1300000.pkl	1300000	70743643	redundant-checkpoint
+KEEP	sd000_20260624_113734/params_1400000.pkl	1400000	70743643	best/final/standard-1m/o2o-eval/antmaze-late-window
+KEEP	sd000_20260624_113734/params_1500000.pkl	1500000	70743643	best/final/standard-1m/o2o-eval/antmaze-late-window
+DELETE	sd001_20260624_113734/params_1100000.pkl	1100000	70743643	redundant-checkpoint
+DELETE	sd001_20260624_113734/params_1200000.pkl	1200000	70743643	redundant-checkpoint
+DELETE	sd001_20260624_113734/params_1300000.pkl	1300000	70743643	redundant-checkpoint
+KEEP	sd001_20260624_113734/params_1400000.pkl	1400000	70743643	best/final/standard-1m/o2o-eval/antmaze-late-window
+KEEP	sd001_20260624_113734/params_1500000.pkl	1500000	70743643	best/final/standard-1m/o2o-eval/antmaze-late-window
+DELETE	sd002_20260624_124048/params_100000.pkl	100000	70743643	redundant-checkpoint
+KEEP	sd002_20260624_124048/params_200000.pkl	200000	70743643	best/final/standard-1m/o2o-eval/antmaze-late-window
+DELETE	sd003_20260624_124048/params_100000.pkl	100000	70743643	redundant-checkpoint
+KEEP	sd003_20260624_124048/params_200000.pkl	200000	70743643	best/final/standard-1m/o2o-eval/antmaze-late-window
