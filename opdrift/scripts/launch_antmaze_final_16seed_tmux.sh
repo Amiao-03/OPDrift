@@ -40,7 +40,14 @@ for GPU in "${GPUS[@]}"; do
   GPU="${GPU//[[:space:]]/}"
   QUEUE="${PREFIX}_gpu${GPU}.yaml"
   LOG="run_logs/queues/launchers/$(basename "$PREFIX")_tmux_gpu${GPU}_${STAMP}.log"
-  CMD="bash scripts/run_antmaze_queue_tmux_worker.sh ${GPU} ${QUEUE} ${LOG}"
+  printf -v CMD \
+    'env OPDRIFT_CONDA_ROOT=%q OPDRIFT_CONDA_ENV=%q OPDRIFT_PYTHON_BIN=%q bash scripts/run_antmaze_queue_tmux_worker.sh %q %q %q' \
+    "${OPDRIFT_CONDA_ROOT:-}" \
+    "${OPDRIFT_CONDA_ENV:-}" \
+    "${OPDRIFT_PYTHON_BIN:-}" \
+    "$GPU" \
+    "$QUEUE" \
+    "$LOG"
   if [ "$FIRST" -eq 1 ]; then
     tmux new-session -d -s "$SESSION" -n "gpu${GPU}" "$CMD"
     FIRST=0

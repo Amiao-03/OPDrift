@@ -1,0 +1,480 @@
+{
+  "campaign": "OPDRIFT_D4RL_O2O_2M_20260722",
+  "protocol": {
+    "bootstrap_resamples": 10000,
+    "bootstrap_seed": 20260722,
+    "eval_interval": 100000,
+    "final_step": 2000000,
+    "offline_steps": 1000000,
+    "online_steps": 1000000,
+    "seed_count": 8,
+    "selection": "top4of8_at_final_total_step_2000000",
+    "top_k": 4
+  },
+  "runs": [
+    {
+      "restore_epoch": 400000,
+      "run_group": "OPDRIFT_D4RL_O2O_2M_20260722_ANTMAZE_UMAZE",
+      "seeds": [
+        {
+          "config": "antmaze_umaze_seed016_o2o_2m.yaml",
+          "restore_path": "/home/ynzhang/Miao_Model/OPDrift/opdrift/offline_o2o/exp/fql/D4RL_AM_UMAZE_ALPHA5_VAL_S16_23/sd016_20260711_214609",
+          "seed": 16,
+          "source_eval": "/home/ynzhang/Miao_Model/OPDrift/opdrift/offline_o2o/exp/fql/D4RL_AM_UMAZE_ALPHA5_VAL_S16_23/sd016_20260711_214609/eval.csv"
+        },
+        {
+          "config": "antmaze_umaze_seed017_o2o_2m.yaml",
+          "restore_path": "/home/ynzhang/Miao_Model/OPDrift/opdrift/offline_o2o/exp/fql/D4RL_AM_UMAZE_ALPHA5_VAL_S16_23/sd017_20260711_214609",
+          "seed": 17,
+          "source_eval": "/home/ynzhang/Miao_Model/OPDrift/opdrift/offline_o2o/exp/fql/D4RL_AM_UMAZE_ALPHA5_VAL_S16_23/sd017_20260711_214609/eval.csv"
+        },
+        {
+          "config": "antmaze_umaze_seed018_o2o_2m.yaml",
+          "restore_path": "/home/ynzhang/Miao_Model/OPDrift/opdrift/offline_o2o/exp/fql/D4RL_AM_UMAZE_ALPHA5_VAL_S16_23/sd018_20260711_214610",
+          "seed": 18,
+          "source_eval": "/home/ynzhang/Miao_Model/OPDrift/opdrift/offline_o2o/exp/fql/D4RL_AM_UMAZE_ALPHA5_VAL_S16_23/sd018_20260711_214610/eval.csv"
+        },
+        {
+          "config": "antmaze_umaze_seed019_o2o_2m.yaml",
+          "restore_path": "/home/ynzhang/Miao_Model/OPDrift/opdrift/offline_o2o/exp/fql/D4RL_AM_UMAZE_ALPHA5_VAL_S16_23/sd019_20260711_214610",
+          "seed": 19,
+          "source_eval": "/home/ynzhang/Miao_Model/OPDrift/opdrift/offline_o2o/exp/fql/D4RL_AM_UMAZE_ALPHA5_VAL_S16_23/sd019_20260711_214610/eval.csv"
+        },
+        {
+          "config": "antmaze_umaze_seed020_o2o_2m.yaml",
+          "restore_path": "/home/ynzhang/Miao_Model/OPDrift/opdrift/offline_o2o/exp/fql/D4RL_AM_UMAZE_ALPHA5_VAL_S16_23/sd020_20260711_214610",
+          "seed": 20,
+          "source_eval": "/home/ynzhang/Miao_Model/OPDrift/opdrift/offline_o2o/exp/fql/D4RL_AM_UMAZE_ALPHA5_VAL_S16_23/sd020_20260711_214610/eval.csv"
+        },
+        {
+          "config": "antmaze_umaze_seed021_o2o_2m.yaml",
+          "restore_path": "/home/ynzhang/Miao_Model/OPDrift/opdrift/offline_o2o/exp/fql/D4RL_AM_UMAZE_ALPHA5_VAL_S16_23/sd021_20260711_214610",
+          "seed": 21,
+          "source_eval": "/home/ynzhang/Miao_Model/OPDrift/opdrift/offline_o2o/exp/fql/D4RL_AM_UMAZE_ALPHA5_VAL_S16_23/sd021_20260711_214610/eval.csv"
+        },
+        {
+          "config": "antmaze_umaze_seed022_o2o_2m.yaml",
+          "restore_path": "/home/ynzhang/Miao_Model/OPDrift/opdrift/offline_o2o/exp/fql/D4RL_AM_UMAZE_ALPHA5_VAL_S16_23/sd022_20260711_214609",
+          "seed": 22,
+          "source_eval": "/home/ynzhang/Miao_Model/OPDrift/opdrift/offline_o2o/exp/fql/D4RL_AM_UMAZE_ALPHA5_VAL_S16_23/sd022_20260711_214609/eval.csv"
+        },
+        {
+          "config": "antmaze_umaze_seed023_o2o_2m.yaml",
+          "restore_path": "/home/ynzhang/Miao_Model/OPDrift/opdrift/offline_o2o/exp/fql/D4RL_AM_UMAZE_ALPHA5_VAL_S16_23/sd023_20260711_214610",
+          "seed": 23,
+          "source_eval": "/home/ynzhang/Miao_Model/OPDrift/opdrift/offline_o2o/exp/fql/D4RL_AM_UMAZE_ALPHA5_VAL_S16_23/sd023_20260711_214610/eval.csv"
+        }
+      ],
+      "slug": "antmaze_umaze",
+      "source_config": "configs/d4rl_antmaze/umaze_alpha5_validation.yaml",
+      "source_group": "D4RL_AM_UMAZE_ALPHA5_VAL_S16_23",
+      "task": "d4rl-antmaze-umaze-v2"
+    },
+    {
+      "restore_epoch": 200000,
+      "run_group": "OPDRIFT_D4RL_O2O_2M_20260722_ANTMAZE_UMAZE_DIVERSE",
+      "seeds": [
+        {
+          "config": "antmaze_umaze_diverse_seed016_o2o_2m.yaml",
+          "restore_path": "/home/ynzhang/Miao_Model/OPDrift/opdrift/offline_o2o/exp/fql/D4RL_AM_UMAZE_DIVERSE_ALPHA5_VAL_S16_23/sd016_20260712_095341",
+          "seed": 16,
+          "source_eval": "/home/ynzhang/Miao_Model/OPDrift/opdrift/offline_o2o/exp/fql/D4RL_AM_UMAZE_DIVERSE_ALPHA5_VAL_S16_23/sd016_20260712_095341/eval.csv"
+        },
+        {
+          "config": "antmaze_umaze_diverse_seed017_o2o_2m.yaml",
+          "restore_path": "/home/ynzhang/Miao_Model/OPDrift/opdrift/offline_o2o/exp/fql/D4RL_AM_UMAZE_DIVERSE_ALPHA5_VAL_S16_23/sd017_20260712_095341",
+          "seed": 17,
+          "source_eval": "/home/ynzhang/Miao_Model/OPDrift/opdrift/offline_o2o/exp/fql/D4RL_AM_UMAZE_DIVERSE_ALPHA5_VAL_S16_23/sd017_20260712_095341/eval.csv"
+        },
+        {
+          "config": "antmaze_umaze_diverse_seed018_o2o_2m.yaml",
+          "restore_path": "/home/ynzhang/Miao_Model/OPDrift/opdrift/offline_o2o/exp/fql/D4RL_AM_UMAZE_DIVERSE_ALPHA5_VAL_S16_23/sd018_20260712_095341",
+          "seed": 18,
+          "source_eval": "/home/ynzhang/Miao_Model/OPDrift/opdrift/offline_o2o/exp/fql/D4RL_AM_UMAZE_DIVERSE_ALPHA5_VAL_S16_23/sd018_20260712_095341/eval.csv"
+        },
+        {
+          "config": "antmaze_umaze_diverse_seed019_o2o_2m.yaml",
+          "restore_path": "/home/ynzhang/Miao_Model/OPDrift/opdrift/offline_o2o/exp/fql/D4RL_AM_UMAZE_DIVERSE_ALPHA5_VAL_S16_23/sd019_20260712_095341",
+          "seed": 19,
+          "source_eval": "/home/ynzhang/Miao_Model/OPDrift/opdrift/offline_o2o/exp/fql/D4RL_AM_UMAZE_DIVERSE_ALPHA5_VAL_S16_23/sd019_20260712_095341/eval.csv"
+        },
+        {
+          "config": "antmaze_umaze_diverse_seed020_o2o_2m.yaml",
+          "restore_path": "/home/ynzhang/Miao_Model/OPDrift/opdrift/offline_o2o/exp/fql/D4RL_AM_UMAZE_DIVERSE_ALPHA5_VAL_S16_23/sd020_20260712_095341",
+          "seed": 20,
+          "source_eval": "/home/ynzhang/Miao_Model/OPDrift/opdrift/offline_o2o/exp/fql/D4RL_AM_UMAZE_DIVERSE_ALPHA5_VAL_S16_23/sd020_20260712_095341/eval.csv"
+        },
+        {
+          "config": "antmaze_umaze_diverse_seed021_o2o_2m.yaml",
+          "restore_path": "/home/ynzhang/Miao_Model/OPDrift/opdrift/offline_o2o/exp/fql/D4RL_AM_UMAZE_DIVERSE_ALPHA5_VAL_S16_23/sd021_20260712_095342",
+          "seed": 21,
+          "source_eval": "/home/ynzhang/Miao_Model/OPDrift/opdrift/offline_o2o/exp/fql/D4RL_AM_UMAZE_DIVERSE_ALPHA5_VAL_S16_23/sd021_20260712_095342/eval.csv"
+        },
+        {
+          "config": "antmaze_umaze_diverse_seed022_o2o_2m.yaml",
+          "restore_path": "/home/ynzhang/Miao_Model/OPDrift/opdrift/offline_o2o/exp/fql/D4RL_AM_UMAZE_DIVERSE_ALPHA5_VAL_S16_23/sd022_20260712_095341",
+          "seed": 22,
+          "source_eval": "/home/ynzhang/Miao_Model/OPDrift/opdrift/offline_o2o/exp/fql/D4RL_AM_UMAZE_DIVERSE_ALPHA5_VAL_S16_23/sd022_20260712_095341/eval.csv"
+        },
+        {
+          "config": "antmaze_umaze_diverse_seed023_o2o_2m.yaml",
+          "restore_path": "/home/ynzhang/Miao_Model/OPDrift/opdrift/offline_o2o/exp/fql/D4RL_AM_UMAZE_DIVERSE_ALPHA5_VAL_S16_23/sd023_20260712_095341",
+          "seed": 23,
+          "source_eval": "/home/ynzhang/Miao_Model/OPDrift/opdrift/offline_o2o/exp/fql/D4RL_AM_UMAZE_DIVERSE_ALPHA5_VAL_S16_23/sd023_20260712_095341/eval.csv"
+        }
+      ],
+      "slug": "antmaze_umaze_diverse",
+      "source_config": "configs/d4rl_antmaze/umaze_diverse_alpha5_validation.yaml",
+      "source_group": "D4RL_AM_UMAZE_DIVERSE_ALPHA5_VAL_S16_23",
+      "task": "d4rl-antmaze-umaze-diverse-v2"
+    },
+    {
+      "restore_epoch": 500000,
+      "run_group": "OPDRIFT_D4RL_O2O_2M_20260722_ANTMAZE_MEDIUM_PLAY",
+      "seeds": [
+        {
+          "config": "antmaze_medium_play_seed000_o2o_2m.yaml",
+          "restore_path": "/home/ynzhang/Miao_Model/OPDrift/opdrift/offline_o2o/exp/fql/D4RL_AM_MEDIUM_PLAY_FINAL_8SEED_500K/sd000_20260710_225502",
+          "seed": 0,
+          "source_eval": "/home/ynzhang/Miao_Model/OPDrift/opdrift/offline_o2o/exp/fql/D4RL_AM_MEDIUM_PLAY_FINAL_8SEED_500K/sd000_20260710_225502/eval.csv"
+        },
+        {
+          "config": "antmaze_medium_play_seed001_o2o_2m.yaml",
+          "restore_path": "/home/ynzhang/Miao_Model/OPDrift/opdrift/offline_o2o/exp/fql/D4RL_AM_MEDIUM_PLAY_FINAL_8SEED_500K/sd001_20260710_230221",
+          "seed": 1,
+          "source_eval": "/home/ynzhang/Miao_Model/OPDrift/opdrift/offline_o2o/exp/fql/D4RL_AM_MEDIUM_PLAY_FINAL_8SEED_500K/sd001_20260710_230221/eval.csv"
+        },
+        {
+          "config": "antmaze_medium_play_seed002_o2o_2m.yaml",
+          "restore_path": "/home/ynzhang/Miao_Model/OPDrift/opdrift/offline_o2o/exp/fql/D4RL_AM_MEDIUM_PLAY_FINAL_8SEED_500K/sd002_20260710_224159",
+          "seed": 2,
+          "source_eval": "/home/ynzhang/Miao_Model/OPDrift/opdrift/offline_o2o/exp/fql/D4RL_AM_MEDIUM_PLAY_FINAL_8SEED_500K/sd002_20260710_224159/eval.csv"
+        },
+        {
+          "config": "antmaze_medium_play_seed003_o2o_2m.yaml",
+          "restore_path": "/home/ynzhang/Miao_Model/OPDrift/opdrift/offline_o2o/exp/fql/D4RL_AM_MEDIUM_PLAY_FINAL_8SEED_500K/sd003_20260710_224944",
+          "seed": 3,
+          "source_eval": "/home/ynzhang/Miao_Model/OPDrift/opdrift/offline_o2o/exp/fql/D4RL_AM_MEDIUM_PLAY_FINAL_8SEED_500K/sd003_20260710_224944/eval.csv"
+        },
+        {
+          "config": "antmaze_medium_play_seed004_o2o_2m.yaml",
+          "restore_path": "/home/ynzhang/Miao_Model/OPDrift/opdrift/offline_o2o/exp/fql/D4RL_AM_MEDIUM_PLAY_FINAL_8SEED_500K/sd004_20260711_010155",
+          "seed": 4,
+          "source_eval": "/home/ynzhang/Miao_Model/OPDrift/opdrift/offline_o2o/exp/fql/D4RL_AM_MEDIUM_PLAY_FINAL_8SEED_500K/sd004_20260711_010155/eval.csv"
+        },
+        {
+          "config": "antmaze_medium_play_seed005_o2o_2m.yaml",
+          "restore_path": "/home/ynzhang/Miao_Model/OPDrift/opdrift/offline_o2o/exp/fql/D4RL_AM_MEDIUM_PLAY_FINAL_8SEED_500K/sd005_20260711_005927",
+          "seed": 5,
+          "source_eval": "/home/ynzhang/Miao_Model/OPDrift/opdrift/offline_o2o/exp/fql/D4RL_AM_MEDIUM_PLAY_FINAL_8SEED_500K/sd005_20260711_005927/eval.csv"
+        },
+        {
+          "config": "antmaze_medium_play_seed006_o2o_2m.yaml",
+          "restore_path": "/home/ynzhang/Miao_Model/OPDrift/opdrift/offline_o2o/exp/fql/D4RL_AM_MEDIUM_PLAY_FINAL_8SEED_500K/sd006_20260711_011131",
+          "seed": 6,
+          "source_eval": "/home/ynzhang/Miao_Model/OPDrift/opdrift/offline_o2o/exp/fql/D4RL_AM_MEDIUM_PLAY_FINAL_8SEED_500K/sd006_20260711_011131/eval.csv"
+        },
+        {
+          "config": "antmaze_medium_play_seed007_o2o_2m.yaml",
+          "restore_path": "/home/ynzhang/Miao_Model/OPDrift/opdrift/offline_o2o/exp/fql/D4RL_AM_MEDIUM_PLAY_FINAL_8SEED_500K/sd007_20260711_001557",
+          "seed": 7,
+          "source_eval": "/home/ynzhang/Miao_Model/OPDrift/opdrift/offline_o2o/exp/fql/D4RL_AM_MEDIUM_PLAY_FINAL_8SEED_500K/sd007_20260711_001557/eval.csv"
+        }
+      ],
+      "slug": "antmaze_medium_play",
+      "source_config": "configs/d4rl_antmaze/medium_play_final_8seed_500k.yaml",
+      "source_group": "D4RL_AM_MEDIUM_PLAY_FINAL_8SEED_500K",
+      "task": "d4rl-antmaze-medium-play-v2"
+    },
+    {
+      "restore_epoch": 500000,
+      "run_group": "OPDRIFT_D4RL_O2O_2M_20260722_ANTMAZE_MEDIUM_DIVERSE",
+      "seeds": [
+        {
+          "config": "antmaze_medium_diverse_seed000_o2o_2m.yaml",
+          "restore_path": "/home/ynzhang/Miao_Model/OPDrift/opdrift/offline_o2o/exp/fql/D4RL_AM_MEDIUM_DIVERSE_FINAL_8SEED_500K/sd000_20260711_003948",
+          "seed": 0,
+          "source_eval": "/home/ynzhang/Miao_Model/OPDrift/opdrift/offline_o2o/exp/fql/D4RL_AM_MEDIUM_DIVERSE_FINAL_8SEED_500K/sd000_20260711_003948/eval.csv"
+        },
+        {
+          "config": "antmaze_medium_diverse_seed001_o2o_2m.yaml",
+          "restore_path": "/home/ynzhang/Miao_Model/OPDrift/opdrift/offline_o2o/exp/fql/D4RL_AM_MEDIUM_DIVERSE_FINAL_8SEED_500K/sd001_20260711_010331",
+          "seed": 1,
+          "source_eval": "/home/ynzhang/Miao_Model/OPDrift/opdrift/offline_o2o/exp/fql/D4RL_AM_MEDIUM_DIVERSE_FINAL_8SEED_500K/sd001_20260711_010331/eval.csv"
+        },
+        {
+          "config": "antmaze_medium_diverse_seed002_o2o_2m.yaml",
+          "restore_path": "/home/ynzhang/Miao_Model/OPDrift/opdrift/offline_o2o/exp/fql/D4RL_AM_MEDIUM_DIVERSE_FINAL_8SEED_500K/sd002_20260711_010707",
+          "seed": 2,
+          "source_eval": "/home/ynzhang/Miao_Model/OPDrift/opdrift/offline_o2o/exp/fql/D4RL_AM_MEDIUM_DIVERSE_FINAL_8SEED_500K/sd002_20260711_010707/eval.csv"
+        },
+        {
+          "config": "antmaze_medium_diverse_seed003_o2o_2m.yaml",
+          "restore_path": "/home/ynzhang/Miao_Model/OPDrift/opdrift/offline_o2o/exp/fql/D4RL_AM_MEDIUM_DIVERSE_FINAL_8SEED_500K/sd003_20260711_012521",
+          "seed": 3,
+          "source_eval": "/home/ynzhang/Miao_Model/OPDrift/opdrift/offline_o2o/exp/fql/D4RL_AM_MEDIUM_DIVERSE_FINAL_8SEED_500K/sd003_20260711_012521/eval.csv"
+        },
+        {
+          "config": "antmaze_medium_diverse_seed004_o2o_2m.yaml",
+          "restore_path": "/home/ynzhang/Miao_Model/OPDrift/opdrift/offline_o2o/exp/fql/D4RL_AM_MEDIUM_DIVERSE_FINAL_8SEED_500K/sd004_20260711_005650",
+          "seed": 4,
+          "source_eval": "/home/ynzhang/Miao_Model/OPDrift/opdrift/offline_o2o/exp/fql/D4RL_AM_MEDIUM_DIVERSE_FINAL_8SEED_500K/sd004_20260711_005650/eval.csv"
+        },
+        {
+          "config": "antmaze_medium_diverse_seed005_o2o_2m.yaml",
+          "restore_path": "/home/ynzhang/Miao_Model/OPDrift/opdrift/offline_o2o/exp/fql/D4RL_AM_MEDIUM_DIVERSE_FINAL_8SEED_500K/sd005_20260711_010258",
+          "seed": 5,
+          "source_eval": "/home/ynzhang/Miao_Model/OPDrift/opdrift/offline_o2o/exp/fql/D4RL_AM_MEDIUM_DIVERSE_FINAL_8SEED_500K/sd005_20260711_010258/eval.csv"
+        },
+        {
+          "config": "antmaze_medium_diverse_seed006_o2o_2m.yaml",
+          "restore_path": "/home/ynzhang/Miao_Model/OPDrift/opdrift/offline_o2o/exp/fql/D4RL_AM_MEDIUM_DIVERSE_FINAL_8SEED_500K/sd006_20260711_031838",
+          "seed": 6,
+          "source_eval": "/home/ynzhang/Miao_Model/OPDrift/opdrift/offline_o2o/exp/fql/D4RL_AM_MEDIUM_DIVERSE_FINAL_8SEED_500K/sd006_20260711_031838/eval.csv"
+        },
+        {
+          "config": "antmaze_medium_diverse_seed007_o2o_2m.yaml",
+          "restore_path": "/home/ynzhang/Miao_Model/OPDrift/opdrift/offline_o2o/exp/fql/D4RL_AM_MEDIUM_DIVERSE_FINAL_8SEED_500K/sd007_20260711_030951",
+          "seed": 7,
+          "source_eval": "/home/ynzhang/Miao_Model/OPDrift/opdrift/offline_o2o/exp/fql/D4RL_AM_MEDIUM_DIVERSE_FINAL_8SEED_500K/sd007_20260711_030951/eval.csv"
+        }
+      ],
+      "slug": "antmaze_medium_diverse",
+      "source_config": "configs/d4rl_antmaze/medium_diverse_final_8seed_500k.yaml",
+      "source_group": "D4RL_AM_MEDIUM_DIVERSE_FINAL_8SEED_500K",
+      "task": "d4rl-antmaze-medium-diverse-v2"
+    },
+    {
+      "restore_epoch": 500000,
+      "run_group": "OPDRIFT_D4RL_O2O_2M_20260722_ANTMAZE_LARGE_PLAY",
+      "seeds": [
+        {
+          "config": "antmaze_large_play_seed016_o2o_2m.yaml",
+          "restore_path": "/home/ynzhang/Miao_Model/OPDrift/opdrift/offline_o2o/exp/fql/D4RL_AM_LARGE_PLAY_TARGET1_VAL_S16_23/sd016_20260712_070740",
+          "seed": 16,
+          "source_eval": "/home/ynzhang/Miao_Model/OPDrift/opdrift/offline_o2o/exp/fql/D4RL_AM_LARGE_PLAY_TARGET1_VAL_S16_23/sd016_20260712_070740/eval.csv"
+        },
+        {
+          "config": "antmaze_large_play_seed017_o2o_2m.yaml",
+          "restore_path": "/home/ynzhang/Miao_Model/OPDrift/opdrift/offline_o2o/exp/fql/D4RL_AM_LARGE_PLAY_TARGET1_VAL_S16_23/sd017_20260712_070741",
+          "seed": 17,
+          "source_eval": "/home/ynzhang/Miao_Model/OPDrift/opdrift/offline_o2o/exp/fql/D4RL_AM_LARGE_PLAY_TARGET1_VAL_S16_23/sd017_20260712_070741/eval.csv"
+        },
+        {
+          "config": "antmaze_large_play_seed018_o2o_2m.yaml",
+          "restore_path": "/home/ynzhang/Miao_Model/OPDrift/opdrift/offline_o2o/exp/fql/D4RL_AM_LARGE_PLAY_TARGET1_VAL_S16_23/sd018_20260712_070741",
+          "seed": 18,
+          "source_eval": "/home/ynzhang/Miao_Model/OPDrift/opdrift/offline_o2o/exp/fql/D4RL_AM_LARGE_PLAY_TARGET1_VAL_S16_23/sd018_20260712_070741/eval.csv"
+        },
+        {
+          "config": "antmaze_large_play_seed019_o2o_2m.yaml",
+          "restore_path": "/home/ynzhang/Miao_Model/OPDrift/opdrift/offline_o2o/exp/fql/D4RL_AM_LARGE_PLAY_TARGET1_VAL_S16_23/sd019_20260712_070740",
+          "seed": 19,
+          "source_eval": "/home/ynzhang/Miao_Model/OPDrift/opdrift/offline_o2o/exp/fql/D4RL_AM_LARGE_PLAY_TARGET1_VAL_S16_23/sd019_20260712_070740/eval.csv"
+        },
+        {
+          "config": "antmaze_large_play_seed020_o2o_2m.yaml",
+          "restore_path": "/home/ynzhang/Miao_Model/OPDrift/opdrift/offline_o2o/exp/fql/D4RL_AM_LARGE_PLAY_TARGET1_VAL_S16_23/sd020_20260712_070741",
+          "seed": 20,
+          "source_eval": "/home/ynzhang/Miao_Model/OPDrift/opdrift/offline_o2o/exp/fql/D4RL_AM_LARGE_PLAY_TARGET1_VAL_S16_23/sd020_20260712_070741/eval.csv"
+        },
+        {
+          "config": "antmaze_large_play_seed021_o2o_2m.yaml",
+          "restore_path": "/home/ynzhang/Miao_Model/OPDrift/opdrift/offline_o2o/exp/fql/D4RL_AM_LARGE_PLAY_TARGET1_VAL_S16_23/sd021_20260712_070740",
+          "seed": 21,
+          "source_eval": "/home/ynzhang/Miao_Model/OPDrift/opdrift/offline_o2o/exp/fql/D4RL_AM_LARGE_PLAY_TARGET1_VAL_S16_23/sd021_20260712_070740/eval.csv"
+        },
+        {
+          "config": "antmaze_large_play_seed022_o2o_2m.yaml",
+          "restore_path": "/home/ynzhang/Miao_Model/OPDrift/opdrift/offline_o2o/exp/fql/D4RL_AM_LARGE_PLAY_TARGET1_VAL_S16_23/sd022_20260712_070740",
+          "seed": 22,
+          "source_eval": "/home/ynzhang/Miao_Model/OPDrift/opdrift/offline_o2o/exp/fql/D4RL_AM_LARGE_PLAY_TARGET1_VAL_S16_23/sd022_20260712_070740/eval.csv"
+        },
+        {
+          "config": "antmaze_large_play_seed023_o2o_2m.yaml",
+          "restore_path": "/home/ynzhang/Miao_Model/OPDrift/opdrift/offline_o2o/exp/fql/D4RL_AM_LARGE_PLAY_TARGET1_VAL_S16_23/sd023_20260712_070741",
+          "seed": 23,
+          "source_eval": "/home/ynzhang/Miao_Model/OPDrift/opdrift/offline_o2o/exp/fql/D4RL_AM_LARGE_PLAY_TARGET1_VAL_S16_23/sd023_20260712_070741/eval.csv"
+        }
+      ],
+      "slug": "antmaze_large_play",
+      "source_config": "configs/d4rl_antmaze/large_play_target1_validation.yaml",
+      "source_group": "D4RL_AM_LARGE_PLAY_TARGET1_VAL_S16_23",
+      "task": "d4rl-antmaze-large-play-v2"
+    },
+    {
+      "restore_epoch": 200000,
+      "run_group": "OPDRIFT_D4RL_O2O_2M_20260722_ANTMAZE_LARGE_DIVERSE",
+      "seeds": [
+        {
+          "config": "antmaze_large_diverse_seed008_o2o_2m.yaml",
+          "restore_path": "/home/ynzhang/Miao_Model/OPDrift/opdrift/offline_o2o/exp/fql/D4RL_AM_LARGE_DIVERSE_EARLYSTOP_VAL_S8_15/sd008_20260711_111508",
+          "seed": 8,
+          "source_eval": "/home/ynzhang/Miao_Model/OPDrift/opdrift/offline_o2o/exp/fql/D4RL_AM_LARGE_DIVERSE_EARLYSTOP_VAL_S8_15/sd008_20260711_111508/eval.csv"
+        },
+        {
+          "config": "antmaze_large_diverse_seed009_o2o_2m.yaml",
+          "restore_path": "/home/ynzhang/Miao_Model/OPDrift/opdrift/offline_o2o/exp/fql/D4RL_AM_LARGE_DIVERSE_EARLYSTOP_VAL_S8_15/sd009_20260711_112056",
+          "seed": 9,
+          "source_eval": "/home/ynzhang/Miao_Model/OPDrift/opdrift/offline_o2o/exp/fql/D4RL_AM_LARGE_DIVERSE_EARLYSTOP_VAL_S8_15/sd009_20260711_112056/eval.csv"
+        },
+        {
+          "config": "antmaze_large_diverse_seed010_o2o_2m.yaml",
+          "restore_path": "/home/ynzhang/Miao_Model/OPDrift/opdrift/offline_o2o/exp/fql/D4RL_AM_LARGE_DIVERSE_EARLYSTOP_VAL_S8_15/sd010_20260711_102314",
+          "seed": 10,
+          "source_eval": "/home/ynzhang/Miao_Model/OPDrift/opdrift/offline_o2o/exp/fql/D4RL_AM_LARGE_DIVERSE_EARLYSTOP_VAL_S8_15/sd010_20260711_102314/eval.csv"
+        },
+        {
+          "config": "antmaze_large_diverse_seed011_o2o_2m.yaml",
+          "restore_path": "/home/ynzhang/Miao_Model/OPDrift/opdrift/offline_o2o/exp/fql/D4RL_AM_LARGE_DIVERSE_EARLYSTOP_VAL_S8_15/sd011_20260711_102449",
+          "seed": 11,
+          "source_eval": "/home/ynzhang/Miao_Model/OPDrift/opdrift/offline_o2o/exp/fql/D4RL_AM_LARGE_DIVERSE_EARLYSTOP_VAL_S8_15/sd011_20260711_102449/eval.csv"
+        },
+        {
+          "config": "antmaze_large_diverse_seed012_o2o_2m.yaml",
+          "restore_path": "/home/ynzhang/Miao_Model/OPDrift/opdrift/offline_o2o/exp/fql/D4RL_AM_LARGE_DIVERSE_EARLYSTOP_VAL_S8_15/sd012_20260711_120426",
+          "seed": 12,
+          "source_eval": "/home/ynzhang/Miao_Model/OPDrift/opdrift/offline_o2o/exp/fql/D4RL_AM_LARGE_DIVERSE_EARLYSTOP_VAL_S8_15/sd012_20260711_120426/eval.csv"
+        },
+        {
+          "config": "antmaze_large_diverse_seed013_o2o_2m.yaml",
+          "restore_path": "/home/ynzhang/Miao_Model/OPDrift/opdrift/offline_o2o/exp/fql/D4RL_AM_LARGE_DIVERSE_EARLYSTOP_VAL_S8_15/sd013_20260711_120129",
+          "seed": 13,
+          "source_eval": "/home/ynzhang/Miao_Model/OPDrift/opdrift/offline_o2o/exp/fql/D4RL_AM_LARGE_DIVERSE_EARLYSTOP_VAL_S8_15/sd013_20260711_120129/eval.csv"
+        },
+        {
+          "config": "antmaze_large_diverse_seed014_o2o_2m.yaml",
+          "restore_path": "/home/ynzhang/Miao_Model/OPDrift/opdrift/offline_o2o/exp/fql/D4RL_AM_LARGE_DIVERSE_EARLYSTOP_VAL_S8_15/sd014_20260711_121122",
+          "seed": 14,
+          "source_eval": "/home/ynzhang/Miao_Model/OPDrift/opdrift/offline_o2o/exp/fql/D4RL_AM_LARGE_DIVERSE_EARLYSTOP_VAL_S8_15/sd014_20260711_121122/eval.csv"
+        },
+        {
+          "config": "antmaze_large_diverse_seed015_o2o_2m.yaml",
+          "restore_path": "/home/ynzhang/Miao_Model/OPDrift/opdrift/offline_o2o/exp/fql/D4RL_AM_LARGE_DIVERSE_EARLYSTOP_VAL_S8_15/sd015_20260711_112647",
+          "seed": 15,
+          "source_eval": "/home/ynzhang/Miao_Model/OPDrift/opdrift/offline_o2o/exp/fql/D4RL_AM_LARGE_DIVERSE_EARLYSTOP_VAL_S8_15/sd015_20260711_112647/eval.csv"
+        }
+      ],
+      "slug": "antmaze_large_diverse",
+      "source_config": "configs/d4rl_antmaze/large_diverse_earlystop_validation.yaml",
+      "source_group": "D4RL_AM_LARGE_DIVERSE_EARLYSTOP_VAL_S8_15",
+      "task": "d4rl-antmaze-large-diverse-v2"
+    },
+    {
+      "restore_epoch": 500000,
+      "run_group": "OPDRIFT_D4RL_O2O_2M_20260722_PEN_CLONED",
+      "seeds": [
+        {
+          "config": "pen_cloned_seed001_o2o_2m.yaml",
+          "restore_path": "/home/ynzhang/Miao_Model/OPDrift/opdrift/offline_o2o/exp/fql/D4RL_ADROIT_PEN_CLONED_LOW_DISTILL_FINAL12_500K/sd001_20260714_000957",
+          "seed": 1,
+          "source_eval": "/home/ynzhang/Miao_Model/OPDrift/opdrift/offline_o2o/exp/fql/D4RL_ADROIT_PEN_CLONED_LOW_DISTILL_FINAL12_500K/sd001_20260714_000957/eval.csv"
+        },
+        {
+          "config": "pen_cloned_seed002_o2o_2m.yaml",
+          "restore_path": "/home/ynzhang/Miao_Model/OPDrift/opdrift/offline_o2o/exp/fql/D4RL_ADROIT_PEN_CLONED_LOW_DISTILL_FINAL12_500K/sd002_20260714_000957",
+          "seed": 2,
+          "source_eval": "/home/ynzhang/Miao_Model/OPDrift/opdrift/offline_o2o/exp/fql/D4RL_ADROIT_PEN_CLONED_LOW_DISTILL_FINAL12_500K/sd002_20260714_000957/eval.csv"
+        },
+        {
+          "config": "pen_cloned_seed003_o2o_2m.yaml",
+          "restore_path": "/home/ynzhang/Miao_Model/OPDrift/opdrift/offline_o2o/exp/fql/D4RL_ADROIT_PEN_CLONED_LOW_DISTILL_FINAL12_500K/sd003_20260714_000957",
+          "seed": 3,
+          "source_eval": "/home/ynzhang/Miao_Model/OPDrift/opdrift/offline_o2o/exp/fql/D4RL_ADROIT_PEN_CLONED_LOW_DISTILL_FINAL12_500K/sd003_20260714_000957/eval.csv"
+        },
+        {
+          "config": "pen_cloned_seed004_o2o_2m.yaml",
+          "restore_path": "/home/ynzhang/Miao_Model/OPDrift/opdrift/offline_o2o/exp/fql/D4RL_ADROIT_PEN_CLONED_LOW_DISTILL_FINAL12_500K/sd004_20260714_000957",
+          "seed": 4,
+          "source_eval": "/home/ynzhang/Miao_Model/OPDrift/opdrift/offline_o2o/exp/fql/D4RL_ADROIT_PEN_CLONED_LOW_DISTILL_FINAL12_500K/sd004_20260714_000957/eval.csv"
+        },
+        {
+          "config": "pen_cloned_seed005_o2o_2m.yaml",
+          "restore_path": "/home/ynzhang/Miao_Model/OPDrift/opdrift/offline_o2o/exp/fql/D4RL_ADROIT_PEN_CLONED_LOW_DISTILL_FINAL12_500K/sd005_20260714_011317",
+          "seed": 5,
+          "source_eval": "/home/ynzhang/Miao_Model/OPDrift/opdrift/offline_o2o/exp/fql/D4RL_ADROIT_PEN_CLONED_LOW_DISTILL_FINAL12_500K/sd005_20260714_011317/eval.csv"
+        },
+        {
+          "config": "pen_cloned_seed006_o2o_2m.yaml",
+          "restore_path": "/home/ynzhang/Miao_Model/OPDrift/opdrift/offline_o2o/exp/fql/D4RL_ADROIT_PEN_CLONED_LOW_DISTILL_FINAL12_500K/sd006_20260714_011323",
+          "seed": 6,
+          "source_eval": "/home/ynzhang/Miao_Model/OPDrift/opdrift/offline_o2o/exp/fql/D4RL_ADROIT_PEN_CLONED_LOW_DISTILL_FINAL12_500K/sd006_20260714_011323/eval.csv"
+        },
+        {
+          "config": "pen_cloned_seed007_o2o_2m.yaml",
+          "restore_path": "/home/ynzhang/Miao_Model/OPDrift/opdrift/offline_o2o/exp/fql/D4RL_ADROIT_PEN_CLONED_LOW_DISTILL_FINAL12_500K/sd007_20260714_011113",
+          "seed": 7,
+          "source_eval": "/home/ynzhang/Miao_Model/OPDrift/opdrift/offline_o2o/exp/fql/D4RL_ADROIT_PEN_CLONED_LOW_DISTILL_FINAL12_500K/sd007_20260714_011113/eval.csv"
+        },
+        {
+          "config": "pen_cloned_seed008_o2o_2m.yaml",
+          "restore_path": "/home/ynzhang/Miao_Model/OPDrift/opdrift/offline_o2o/exp/fql/D4RL_ADROIT_PEN_CLONED_LOW_DISTILL_FINAL12_500K/sd008_20260714_011615",
+          "seed": 8,
+          "source_eval": "/home/ynzhang/Miao_Model/OPDrift/opdrift/offline_o2o/exp/fql/D4RL_ADROIT_PEN_CLONED_LOW_DISTILL_FINAL12_500K/sd008_20260714_011615/eval.csv"
+        }
+      ],
+      "slug": "pen_cloned",
+      "source_config": "configs/d4rl_adroit_pen/pen_cloned_low_distill_final12_500k.yaml",
+      "source_group": "D4RL_ADROIT_PEN_CLONED_LOW_DISTILL_FINAL12_500K",
+      "task": "d4rl-pen-cloned-v1"
+    },
+    {
+      "restore_epoch": 500000,
+      "run_group": "OPDRIFT_D4RL_O2O_2M_20260722_DOOR_CLONED",
+      "seeds": [
+        {
+          "config": "door_cloned_seed001_o2o_2m.yaml",
+          "restore_path": "/home/ynzhang/Miao_Model/OPDrift/opdrift/offline_o2o/exp/fql/D4RL_ADROIT_DOOR_CLONED_LOW_DISTILL_FINAL12_500K/sd001_20260714_155741",
+          "seed": 1,
+          "source_eval": "/home/ynzhang/Miao_Model/OPDrift/opdrift/offline_o2o/exp/fql/D4RL_ADROIT_DOOR_CLONED_LOW_DISTILL_FINAL12_500K/sd001_20260714_155741/eval.csv"
+        },
+        {
+          "config": "door_cloned_seed002_o2o_2m.yaml",
+          "restore_path": "/home/ynzhang/Miao_Model/OPDrift/opdrift/offline_o2o/exp/fql/D4RL_ADROIT_DOOR_CLONED_LOW_DISTILL_FINAL12_500K/sd002_20260714_155742",
+          "seed": 2,
+          "source_eval": "/home/ynzhang/Miao_Model/OPDrift/opdrift/offline_o2o/exp/fql/D4RL_ADROIT_DOOR_CLONED_LOW_DISTILL_FINAL12_500K/sd002_20260714_155742/eval.csv"
+        },
+        {
+          "config": "door_cloned_seed003_o2o_2m.yaml",
+          "restore_path": "/home/ynzhang/Miao_Model/OPDrift/opdrift/offline_o2o/exp/fql/D4RL_ADROIT_DOOR_CLONED_LOW_DISTILL_FINAL12_500K/sd003_20260714_155742",
+          "seed": 3,
+          "source_eval": "/home/ynzhang/Miao_Model/OPDrift/opdrift/offline_o2o/exp/fql/D4RL_ADROIT_DOOR_CLONED_LOW_DISTILL_FINAL12_500K/sd003_20260714_155742/eval.csv"
+        },
+        {
+          "config": "door_cloned_seed004_o2o_2m.yaml",
+          "restore_path": "/home/ynzhang/Miao_Model/OPDrift/opdrift/offline_o2o/exp/fql/D4RL_ADROIT_DOOR_CLONED_LOW_DISTILL_FINAL12_500K/sd004_20260714_155742",
+          "seed": 4,
+          "source_eval": "/home/ynzhang/Miao_Model/OPDrift/opdrift/offline_o2o/exp/fql/D4RL_ADROIT_DOOR_CLONED_LOW_DISTILL_FINAL12_500K/sd004_20260714_155742/eval.csv"
+        },
+        {
+          "config": "door_cloned_seed005_o2o_2m.yaml",
+          "restore_path": "/home/ynzhang/Miao_Model/OPDrift/opdrift/offline_o2o/exp/fql/D4RL_ADROIT_DOOR_CLONED_LOW_DISTILL_FINAL12_500K/sd005_20260714_155741",
+          "seed": 5,
+          "source_eval": "/home/ynzhang/Miao_Model/OPDrift/opdrift/offline_o2o/exp/fql/D4RL_ADROIT_DOOR_CLONED_LOW_DISTILL_FINAL12_500K/sd005_20260714_155741/eval.csv"
+        },
+        {
+          "config": "door_cloned_seed006_o2o_2m.yaml",
+          "restore_path": "/home/ynzhang/Miao_Model/OPDrift/opdrift/offline_o2o/exp/fql/D4RL_ADROIT_DOOR_CLONED_LOW_DISTILL_FINAL12_500K/sd006_20260714_170459",
+          "seed": 6,
+          "source_eval": "/home/ynzhang/Miao_Model/OPDrift/opdrift/offline_o2o/exp/fql/D4RL_ADROIT_DOOR_CLONED_LOW_DISTILL_FINAL12_500K/sd006_20260714_170459/eval.csv"
+        },
+        {
+          "config": "door_cloned_seed007_o2o_2m.yaml",
+          "restore_path": "/home/ynzhang/Miao_Model/OPDrift/opdrift/offline_o2o/exp/fql/D4RL_ADROIT_DOOR_CLONED_LOW_DISTILL_FINAL12_500K/sd007_20260714_170250",
+          "seed": 7,
+          "source_eval": "/home/ynzhang/Miao_Model/OPDrift/opdrift/offline_o2o/exp/fql/D4RL_ADROIT_DOOR_CLONED_LOW_DISTILL_FINAL12_500K/sd007_20260714_170250/eval.csv"
+        },
+        {
+          "config": "door_cloned_seed008_o2o_2m.yaml",
+          "restore_path": "/home/ynzhang/Miao_Model/OPDrift/opdrift/offline_o2o/exp/fql/D4RL_ADROIT_DOOR_CLONED_LOW_DISTILL_FINAL12_500K/sd008_20260714_170236",
+          "seed": 8,
+          "source_eval": "/home/ynzhang/Miao_Model/OPDrift/opdrift/offline_o2o/exp/fql/D4RL_ADROIT_DOOR_CLONED_LOW_DISTILL_FINAL12_500K/sd008_20260714_170236/eval.csv"
+        }
+      ],
+      "slug": "door_cloned",
+      "source_config": "configs/d4rl_adroit_remaining/door_cloned_low_distill_final12_500k.yaml",
+      "source_group": "D4RL_ADROIT_DOOR_CLONED_LOW_DISTILL_FINAL12_500K",
+      "task": "d4rl-door-cloned-v1"
+    }
+  ]
+}

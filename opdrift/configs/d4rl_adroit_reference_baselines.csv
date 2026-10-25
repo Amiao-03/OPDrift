@@ -1,0 +1,13 @@
+task,env_name,best_reported_baseline,fql
+pen_human,pen-human-v1,103.0,53.0
+pen_cloned,pen-cloned-v1,103.0,74.0
+pen_expert,pen-expert-v1,152.0,142.0
+door_human,door-human-v1,7.0,0.0
+door_cloned,door-cloned-v1,3.0,2.0
+door_expert,door-expert-v1,107.0,104.0
+hammer_human,hammer-human-v1,3.0,1.0
+hammer_cloned,hammer-cloned-v1,11.0,11.0
+hammer_expert,hammer-expert-v1,134.0,125.0
+relocate_human,relocate-human-v1,0.0,0.0
+relocate_cloned,relocate-cloned-v1,2.0,0.0
+relocate_expert,relocate-expert-v1,108.0,107.0

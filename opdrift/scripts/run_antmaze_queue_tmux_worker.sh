@@ -9,6 +9,7 @@ fi
 GPU="$1"
 QUEUE="$2"
 LOG="${3:-}"
+QUEUE_ARGS=("${@:4}")
 
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 cd "$ROOT"
@@ -28,4 +29,8 @@ export WANDB_MODE=offline
 export XLA_PYTHON_CLIENT_PREALLOCATE=false
 export D4RL_SUPPRESS_IMPORT_ERROR=1
 
-exec /root/miniconda3/envs/fql/bin/python scripts/launch_antmaze_yaml_queue.py "$QUEUE"
+CONDA_ROOT="${OPDRIFT_CONDA_ROOT:-$HOME/miniconda3}"
+CONDA_ENV="${OPDRIFT_CONDA_ENV:-fql}"
+PYTHON_BIN="${OPDRIFT_PYTHON_BIN:-$CONDA_ROOT/envs/$CONDA_ENV/bin/python}"
+
+exec "$PYTHON_BIN" scripts/launch_antmaze_yaml_queue.py "$QUEUE" "${QUEUE_ARGS[@]}"

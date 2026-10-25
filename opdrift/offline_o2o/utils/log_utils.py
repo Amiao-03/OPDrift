@@ -69,7 +69,7 @@ def setup_wandb(
     """Set up Weights & Biases for logging."""
     mode = os.environ.get('WANDB_MODE', mode)
     wandb_output_dir = tempfile.mkdtemp()
-    tags = [group] if group is not None else None
+    tags = [group] if group is not None and len(group) <= 64 else None
 
     init_kwargs = dict(
         config=get_flag_dict(),

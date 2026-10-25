@@ -1,0 +1,7 @@
+env_name,best_reported_baseline,fql_score
+antmaze-umaze-v2,98.0,96.0
+antmaze-umaze-diverse-v2,89.0,89.0
+antmaze-medium-play-v2,90.0,78.0
+antmaze-medium-diverse-v2,85.0,71.0
+antmaze-large-play-v2,84.0,84.0
+antmaze-large-diverse-v2,83.0,83.0

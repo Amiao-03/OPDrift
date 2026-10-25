@@ -186,11 +186,35 @@ def restore_agent(agent, restore_path, restore_epoch):
         restore_path: Path to the directory containing the saved agent.
         restore_epoch: Epoch number.
     """
-    candidates = glob.glob(restore_path)
+    raw_path = os.path.expandvars(os.path.expanduser(str(restore_path)))
+    search_patterns = []
+    if os.path.isabs(raw_path):
+        search_patterns.append(raw_path)
+    else:
+        # Try both the current launch cwd and the repo root. The latter matters because
+        # config-generated restore paths are typically written relative to the repo root,
+        # while training runs execute from offline_o2o/.
+        repo_root = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
+        search_patterns.append(raw_path)
+        search_patterns.append(os.path.join(repo_root, raw_path))
+
+    candidates = []
+    for pattern in search_patterns:
+        candidates.extend(glob.glob(pattern))
+
+    # Dedupe after normalization so the same directory found via two patterns only counts once.
+    candidates = sorted({os.path.abspath(path) for path in candidates})
 
     assert len(candidates) == 1, f'Found {len(candidates)} candidates: {candidates}'
 
-    restore_path = candidates[0] + f'/params_{restore_epoch}.pkl'
+    restore_target = candidates[0]
+    if os.path.isdir(restore_target):
+        restore_path = os.path.join(restore_target, f'params_{restore_epoch}.pkl')
+    else:
+        restore_path = restore_target
+
+    if not os.path.exists(restore_path):
+        raise FileNotFoundError(f'Restore file not found: {restore_path}')
 
     with open(restore_path, 'rb') as f:
         load_dict = pickle.load(f)

@@ -26,6 +26,8 @@ flags.DEFINE_integer('restore_epoch', None, 'Checkpoint epoch.')
 flags.DEFINE_integer('offline_steps', 1000000, 'Unused; present for OfflineTask compatibility.')
 flags.DEFINE_integer('eval_episodes', 50, 'Number of evaluation episodes.')
 flags.DEFINE_string('out', None, 'Optional CSV path for evaluation metrics.')
+flags.DEFINE_string('ogbench_dataset_dir', None, 'Optional large OGBench dataset directory.')
+flags.DEFINE_bool('sparse', False, 'Apply the QAM sparse {-1, 0} reward protocol to OGBench datasets.')
 
 config_flags.DEFINE_config_file('agent', 'agents/fql.py', lock_config=False)
 
@@ -39,8 +41,11 @@ def main(_):
     random.seed(FLAGS.seed)
     np.random.seed(FLAGS.seed)
 
-    _, eval_env, train_dataset, _ = make_env_and_datasets(FLAGS.env_name)
-    train_dataset = Dataset.create(**train_dataset)
+    _, eval_env, train_dataset, _ = make_env_and_datasets(
+        FLAGS.env_name,
+        ogbench_dataset_dir=FLAGS.ogbench_dataset_dir,
+        sparse=FLAGS.sparse,
+    )
     example_batch = train_dataset.sample(1)
 
     agent_class = agents[config['agent_name']]

@@ -77,6 +77,9 @@ def command_from_config(config_path: Path, seed: int) -> list[str]:
     for key in (
         "offline_task",
         "offline_steps",
+        "online_steps",
+        "buffer_size",
+        "balanced_sampling",
         "eval_interval",
         "eval_episodes",
         "log_interval",
@@ -126,6 +129,7 @@ def main() -> int:
     env.setdefault("WANDB_MODE", "offline")
     env.setdefault("XLA_PYTHON_CLIENT_PREALLOCATE", "false")
 
+    had_failure = False
     for idx, run in enumerate(queue["runs"], start=1):
         config_path = resolve_config(queue_path, str(run["config"]))
         seed = int(run.get("seed", 0))
@@ -141,8 +145,8 @@ def main() -> int:
             completed = subprocess.run(cmd, cwd=root, env=env, stdout=log_file, stderr=subprocess.STDOUT)
         print(f"[queue] {label} exit={completed.returncode} log={log_path}", flush=True)
         if completed.returncode != 0:
-            return completed.returncode
-    return 0
+            had_failure = True
+    return 1 if had_failure else 0
 
 
 if __name__ == "__main__":

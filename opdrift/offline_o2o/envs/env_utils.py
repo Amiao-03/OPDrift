@@ -30,6 +30,7 @@ import numpy as np
 import ogbench
 from gymnasium.spaces import Box
 
+from envs.ogbench_utils import make_ogbench_env_and_datasets
 from utils.datasets import Dataset
 
 
@@ -158,14 +159,34 @@ class FrameStackWrapper(gymnasium.Wrapper):
         self.frames.append(ob)
         return self.get_observation(), reward, terminated, truncated, info
 
+def _apply_sparse_rewards(dataset):
+    if dataset is None:
+        return None
+    sparse_rewards = (dataset['rewards'] != 0.0).astype(np.float32) * -1.0
+    return dataset.copy(add_or_replace=dict(rewards=sparse_rewards))
 
-def make_env_and_datasets(env_name, frame_stack=None, action_clip_eps=1e-5):
+
+def make_env_and_datasets(
+    env_name,
+    frame_stack=None,
+    action_clip_eps=1e-5,
+    ogbench_dataset_dir=None,
+    dataset_path=None,
+    dataset_only=False,
+    cur_env=None,
+    sparse=False,
+):
     """Make offline RL environment and datasets.
 
     Args:
         env_name: Name of the environment or dataset.
         frame_stack: Number of frames to stack.
         action_clip_eps: Epsilon for action clipping.
+        ogbench_dataset_dir: Optional custom OGBench dataset directory.
+        dataset_path: Optional explicit OGBench dataset shard path.
+        dataset_only: Reload only the dataset while reusing the current env.
+        cur_env: Current env wrapper when `dataset_only` is True.
+        sparse: Convert OGBench rewards to the QAM sparse {-1, 0} protocol.
 
     Returns:
         A tuple of the environment, evaluation environment, training dataset, and validation dataset.
@@ -173,12 +194,37 @@ def make_env_and_datasets(env_name, frame_stack=None, action_clip_eps=1e-5):
 
     if 'singletask' in env_name:
         # OGBench.
-        env, train_dataset, val_dataset = ogbench.make_env_and_datasets(env_name)
-        eval_env = ogbench.make_env_and_datasets(env_name, env_only=True)
-        env = EpisodeMonitor(env, filter_regexes=['.*privileged.*', '.*proprio.*'])
-        eval_env = EpisodeMonitor(eval_env, filter_regexes=['.*privileged.*', '.*proprio.*'])
+        if ogbench_dataset_dir is not None or dataset_path is not None:
+            if dataset_only:
+                train_dataset, val_dataset = make_ogbench_env_and_datasets(
+                    env_name,
+                    dataset_dir=ogbench_dataset_dir or '~/.ogbench/data',
+                    dataset_path=dataset_path,
+                    compact_dataset=False,
+                    dataset_only=True,
+                    cur_env=cur_env,
+                )
+                env = cur_env
+                eval_env = cur_env
+            else:
+                env, eval_env, train_dataset, val_dataset = make_ogbench_env_and_datasets(
+                    env_name,
+                    dataset_dir=ogbench_dataset_dir or '~/.ogbench/data',
+                    dataset_path=dataset_path,
+                    compact_dataset=False,
+                )
+        else:
+            env, train_dataset, val_dataset = ogbench.make_env_and_datasets(env_name)
+            eval_env = ogbench.make_env_and_datasets(env_name, env_only=True)
+
         train_dataset = Dataset.create(**train_dataset)
         val_dataset = Dataset.create(**val_dataset)
+        if sparse:
+            train_dataset = _apply_sparse_rewards(train_dataset)
+            val_dataset = _apply_sparse_rewards(val_dataset)
+        if not dataset_only:
+            env = EpisodeMonitor(env, filter_regexes=['.*privileged.*', '.*proprio.*'])
+            eval_env = EpisodeMonitor(eval_env, filter_regexes=['.*privileged.*', '.*proprio.*'])
     elif 'antmaze' in env_name and ('diverse' in env_name or 'play' in env_name or 'umaze' in env_name):
         # D4RL AntMaze.
         from envs import d4rl_utils
@@ -198,6 +244,9 @@ def make_env_and_datasets(env_name, frame_stack=None, action_clip_eps=1e-5):
         train_dataset, val_dataset = dataset, None
     else:
         raise ValueError(f'Unsupported environment: {env_name}')
+
+    if dataset_only:
+        return env, eval_env, train_dataset, val_dataset
 
     if frame_stack is not None:
         env = FrameStackWrapper(env, frame_stack)

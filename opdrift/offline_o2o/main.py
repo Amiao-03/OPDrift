@@ -1,6 +1,7 @@
 import os
 import platform
 
+import glob
 import json
 import random
 import time
@@ -14,6 +15,7 @@ from ml_collections import config_flags
 
 from agents import agents
 from envs.env_utils import make_env_and_datasets
+from envs.ogbench_utils import DatasetLoadError
 from tasks import apply_offline_task, list_offline_tasks
 from utils.datasets import Dataset, ReplayBuffer
 from utils.evaluation import evaluate, flatten
@@ -45,6 +47,9 @@ flags.DEFINE_integer('video_frame_skip', 3, 'Frame skip for videos.')
 flags.DEFINE_float('p_aug', None, 'Probability of applying image augmentation.')
 flags.DEFINE_integer('frame_stack', None, 'Number of frames to stack.')
 flags.DEFINE_integer('balanced_sampling', 0, 'Whether to use balanced sampling for online fine-tuning.')
+flags.DEFINE_string('ogbench_dataset_dir', None, 'Optional large OGBench dataset directory.')
+flags.DEFINE_integer('dataset_replace_interval', 0, 'Rotate large OGBench dataset shards every N steps.')
+flags.DEFINE_bool('sparse', False, 'Apply the QAM sparse {-1, 0} reward protocol to OGBench datasets.')
 
 config_flags.DEFINE_config_file('agent', 'agents/fql.py', lock_config=False)
 
@@ -52,6 +57,54 @@ config_flags.DEFINE_config_file('agent', 'agents/fql.py', lock_config=False)
 def main(_):
     config = FLAGS.agent
     offline_task = apply_offline_task(FLAGS, config)
+    if FLAGS.dataset_replace_interval and FLAGS.online_steps > 0 and not FLAGS.balanced_sampling:
+        raise ValueError(
+            'dataset_replace_interval currently supports offline-only runs or '
+            'online runs with balanced_sampling enabled.'
+        )
+
+    def list_ready_dataset_shards(dataset_dir):
+        ready = []
+        for path in sorted(glob.glob(os.path.join(dataset_dir, '*.npz'))):
+            if path.endswith('-val.npz'):
+                continue
+            val_path = path.replace('.npz', '-val.npz')
+            if not os.path.exists(val_path):
+                continue
+            try:
+                with np.load(path):
+                    pass
+                with np.load(val_path):
+                    pass
+            except Exception:
+                continue
+            ready.append(path)
+        return ready
+
+    def load_dataset_shard_with_fallback(dataset_dir, dataset_paths, start_idx, *, dataset_only=False, cur_env=None):
+        if not dataset_paths:
+            raise FileNotFoundError(f'No complete dataset shard pairs found in {dataset_dir}')
+
+        last_error = None
+        for offset in range(len(dataset_paths)):
+            dataset_idx = (start_idx + offset) % len(dataset_paths)
+            dataset_path = dataset_paths[dataset_idx]
+            try:
+                result = make_env_and_datasets(
+                    FLAGS.env_name,
+                    frame_stack=FLAGS.frame_stack,
+                    ogbench_dataset_dir=FLAGS.ogbench_dataset_dir,
+                    dataset_path=dataset_path,
+                    dataset_only=dataset_only,
+                    cur_env=cur_env,
+                    sparse=FLAGS.sparse,
+                )
+                return dataset_idx, dataset_path, result
+            except DatasetLoadError as exc:
+                last_error = exc
+                print(f'Skipping unreadable dataset shard: {dataset_path} ({exc})', flush=True)
+
+        raise RuntimeError(f'No readable dataset shard pairs found in {dataset_dir}; last_error={last_error}')
 
     # Set up logger.
     exp_name = get_exp_name(FLAGS.seed)
@@ -66,7 +119,28 @@ def main(_):
     # Make environment and datasets.
     if offline_task is not None:
         print(f'Using OfflineTask {offline_task.name}: {FLAGS.env_name}')
-    env, eval_env, train_dataset, val_dataset = make_env_and_datasets(FLAGS.env_name, frame_stack=FLAGS.frame_stack)
+    dataset_paths = None
+    dataset_idx = 0
+    if FLAGS.ogbench_dataset_dir is not None:
+        dataset_dir = os.path.expanduser(FLAGS.ogbench_dataset_dir)
+        dataset_paths = list_ready_dataset_shards(dataset_dir)
+        if not dataset_paths:
+            raise FileNotFoundError(f'No complete dataset shard pairs found in {dataset_dir}')
+        dataset_idx, initial_dataset_path, result = load_dataset_shard_with_fallback(
+            dataset_dir, dataset_paths, dataset_idx
+        )
+        env, eval_env, train_dataset, val_dataset = result
+        print(
+            f'Using custom OGBench dataset dir {dataset_dir} ({len(dataset_paths)} shards); '
+            f'initial shard: {initial_dataset_path}'
+        )
+    else:
+        env, eval_env, train_dataset, val_dataset = make_env_and_datasets(
+            FLAGS.env_name,
+            frame_stack=FLAGS.frame_stack,
+            ogbench_dataset_dir=FLAGS.ogbench_dataset_dir,
+            sparse=FLAGS.sparse,
+        )
     if FLAGS.video_episodes > 0:
         assert 'singletask' in FLAGS.env_name, 'Rendering is currently only supported for OGBench environments.'
     if FLAGS.online_steps > 0:
@@ -77,17 +151,21 @@ def main(_):
     np.random.seed(FLAGS.seed)
 
     # Set up datasets.
-    train_dataset = Dataset.create(**train_dataset)
+    offline_dataset = train_dataset
     if FLAGS.balanced_sampling:
         # Create a separate replay buffer so that we can sample from both the training dataset and the replay buffer.
-        example_transition = {k: v[0] for k, v in train_dataset.items()}
+        example_transition = {k: v[0] for k, v in offline_dataset.items()}
         replay_buffer = ReplayBuffer.create(example_transition, size=FLAGS.buffer_size)
-    else:
+        train_dataset = offline_dataset
+    elif FLAGS.online_steps > 0:
         # Use the training dataset as the replay buffer.
         train_dataset = ReplayBuffer.create_from_initial_dataset(
-            dict(train_dataset), size=max(FLAGS.buffer_size, train_dataset.size + 1)
+            dict(offline_dataset), size=max(FLAGS.buffer_size, offline_dataset.size + 1)
         )
         replay_buffer = train_dataset
+    else:
+        train_dataset = offline_dataset
+        replay_buffer = None
     # Set p_aug and frame_stack.
     for dataset in [train_dataset, val_dataset, replay_buffer]:
         if dataset is not None:
@@ -131,6 +209,28 @@ def main(_):
     ):
         if i <= FLAGS.offline_steps:
             # Offline RL.
+            if dataset_paths is not None and FLAGS.dataset_replace_interval > 0 and i % FLAGS.dataset_replace_interval == 0:
+                dataset_paths = list_ready_dataset_shards(dataset_dir)
+                if not dataset_paths:
+                    raise FileNotFoundError(f'No complete dataset shard pairs found in {dataset_dir}')
+                dataset_idx = (dataset_idx + 1) % len(dataset_paths)
+                dataset_idx, dataset_path, result = load_dataset_shard_with_fallback(
+                    dataset_dir,
+                    dataset_paths,
+                    dataset_idx,
+                    dataset_only=True,
+                    cur_env=env,
+                )
+                _, _, train_dataset, val_dataset = result
+                print(f'Using new dataset shard: {dataset_path}', flush=True)
+                for dataset in [train_dataset, val_dataset]:
+                    if dataset is not None:
+                        dataset.p_aug = FLAGS.p_aug
+                        dataset.frame_stack = FLAGS.frame_stack
+                        if config['agent_name'] == 'rebrac' or (
+                            config['agent_name'] == 'opdrift' and config.get('critic_action_reg_coef', 0.0) != 0.0
+                        ):
+                            dataset.return_next_actions = True
             batch = train_dataset.sample(config['batch_size'])
 
             if config['agent_name'] == 'rebrac':
@@ -226,7 +326,7 @@ def main(_):
             eval_logger.log(eval_metrics, step=i)
 
         # Save agent.
-        if i % FLAGS.save_interval == 0:
+        if FLAGS.save_interval > 0 and i % FLAGS.save_interval == 0:
             save_agent(agent, FLAGS.save_dir, i)
 
     train_logger.close()

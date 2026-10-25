@@ -112,6 +112,23 @@ def discover_run_dirs(root: Path) -> list[Path]:
     return sorted(run_dirs)
 
 
+def expected_final_step(run_dir: Path) -> int | None:
+    flags_path = run_dir / "flags.json"
+    if not flags_path.exists():
+        return None
+    try:
+        flags = json.loads(flags_path.read_text())
+    except (OSError, json.JSONDecodeError):
+        return None
+    try:
+        offline_steps = int(flags.get("offline_steps") or 0)
+        online_steps = int(flags.get("online_steps") or 0)
+    except (TypeError, ValueError):
+        return None
+    final_step = offline_steps + online_steps
+    return final_step if final_step > 0 else None
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--root", type=Path, default=Path("offline_o2o/exp/fql"))
@@ -125,6 +142,11 @@ def main() -> int:
         "--no-keep-antmaze-late-window-checkpoints",
         action="store_true",
         help="Do not protect AntMaze eval-step checkpoints from 1.0M onward.",
+    )
+    parser.add_argument(
+        "--include-incomplete",
+        action="store_true",
+        help="Also prune runs that have not reached offline_steps + online_steps.",
     )
     parser.add_argument("--execute", action="store_true")
     ns = parser.parse_args()
@@ -148,6 +170,18 @@ def main() -> int:
             continue
 
         steps = {step for step, _ in checkpoints}
+        final_step = expected_final_step(run_dir)
+        if not ns.include_incomplete and final_step is not None and max(steps) < final_step:
+            rows.append(
+                (
+                    "SKIP",
+                    str(run_dir.relative_to(root)),
+                    str(max(steps)),
+                    "0",
+                    f"incomplete-run-target-{final_step}",
+                )
+            )
+            continue
         keep_steps = {max(steps)}
         if 1_000_000 in steps:
             keep_steps.add(1_000_000)

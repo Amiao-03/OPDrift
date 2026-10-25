@@ -1,15 +1,32 @@
 # OPDrift v1.4 项目实现与实验报告
 
+## 最终算法确认（2026-10-25）
+
+**用户明确确认：项目最终使用的算法为 `opdrift-hybrid-driftbc-n01-d10`，归属 OPDrift-DBP 混合实现。** 本次确认针对 `offline_o2o/` 的 Offline / Offline-to-Online 主线；`online/` 中的历史 PyTorch 实现不因此自动视为已采用该模式。
+
+- **实现与入口**：agent 为 `offline_o2o/agents/opdrift.py`，运行模式以 `scripts/run_antmaze_task1.sh` 中的 `opdrift-hybrid-driftbc-n01-d10` 分支为准；不得用 agent 的默认配置或旧 `opdrift-l0/l1/l2` 模式替代最终版本。
+- **保留的核心组成**：行为 flow matching、行为模型到一步 actor 的蒸馏、数据动作的 behavior-drift、OPD 搜索教师的 search-drift，以及直接 actor Q 改进项。不得将 `q_coef`、行为蒸馏项或核心漂移项置零后仍不加区分地记为同一最终版本；此类变化应单列为消融或其他变体。
+- **主模式机制**：`teacher_candidate_source=behavior`、`num_candidates=16`、`num_positives=4`、`num_student=1`；`enable_refine=true`、`enable_guidance=false`；`behavior_flow_coef=1`、`bc_coef=0`；部署使用 `eval_action_source=actor`、`eval_num_samples=1`。
+- **参数覆盖规则**：模式名中的 `n01/d10` 表示该分支的默认负样本权重与行为蒸馏系数，不要求所有任务都固定为 `0.01/10`。逐任务数值及启动时刻按已冻结 YAML 覆盖，并以实际保存的 `flags.json` 核验；不能仅凭 run 名称、`FINAL` 标签或相同 agent 文件判断版本一致。
+- **版本判据**：以项目实验决策、冻结配置、脚本展开参数和实际运行记录为准；论文只用于思想叙述，不作为项目技术版本的判据。
+
+**历史结果边界**：旧 `opdrift-fqlstyle`、关闭核心机制的变体，以及采用 best-of-N 评估的实验须保留其实际配置并单独标记，不因名称含 `FINAL` 就并入上述最终主版本。2026-07-15 已排除的 `BSAG_PAPER_ABL_20260715_*` 分支继续保持排除，不恢复为正式结果。
+
+**变更范围**：本次仅确认并写入最终算法选择，不修改训练代码、任务配置、已有 checkpoint 或统计结果，也不表示历史实验已经全部切换或重跑。以下早期方案与调参记录保留用于追溯；与本节冲突的旧版本说明不再作为最终算法定义。
+
+---
+
 **论文**：`../OPDrift_v1.4.tex`（当前方法稿）。本报告对应代码实现与实验记录（2026-06）。
 **范围**：按"先各实现一个子实验"的计划，本期交付 Offline / O2O / Online 三个 pilot 实验的完整可运行实现 + 分级实验方案 + 调参计划；全量基准（73 offline 任务等）在 pilot 通过后按同一代码直接扩展。
 
-**最终采用算法口径（Offline / Offline-to-Online）**：本文在 Offline 与 Offline-to-Online 实验中统一采用 **OPDrift-DBP = DriftingModel / Drifting Behavior Prior + OPD**。实现入口为 `offline_o2o/agents/opdrift.py`，核心组成固定为：
+**最终采用算法口径（Offline / Offline-to-Online）**：最终主线固定为 **`opdrift-hybrid-driftbc-n01-d10`（OPDrift-DBP = DriftingModel / Drifting Behavior Prior + OPD）**。实现入口为 `offline_o2o/agents/opdrift.py`，核心组成固定为：
 
 - **DriftingModel / DBP 行为先验**：由 `behavior_flow_coef`、`behavior_distill_coef`、`behavior_drift_coef` 共同提供行为分布支撑，其中 `behavior_drift_coef` 对应 DFP-style drifting behavior prior；
 - **OPD 程序教师**：在候选动作池上构造 `Y+ / Y-`，使用 Q 排序、`refine-then-verify` 和 `opd_neg_weight` 提供策略改进信号；
+- **直接 actor Q 改进**：保留非零 `q_coef` 对应的 actor Q 目标，与行为支撑和漂移项共同训练；
 - **one-step actor amortization**：最终部署仍使用 actor 单步输出，OPD / DriftingModel 信号只作为训练期教师与正则。
 
-后续报告中的 `DRIFTBC_N01_D10_BD010`、`D300`、`QNorm`、`D1000` 等均是 **同一 OPDrift-DBP 算法的任务特定参数配置**，不是切换到 FQL 或另一个算法。FQL 仅作为任务协议、训练步数、评价口径和公开 baseline 数字来源。
+后续报告中的 `DRIFTBC_N01_D10_BD010`、`D300`、`QNorm`、`D1000` 等是历史参数配置名称，是否属于最终主版本须结合模式、冻结配置及实际运行参数确认。`exp/fql/` 是继承的保存目录名，不代表算法身份；历史 `opdrift-fqlstyle` 配置须与最终混合主版本区分。
 
 ---
 

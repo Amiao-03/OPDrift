@@ -1,0 +1,16 @@
+{
+  "algorithm": "BSAG",
+  "checkpoint_filename": "params_500000.pkl",
+  "checkpoint_sha256": "5aa2b4bb7ed05cf3060440e557b597ac9a52e7cb910cbf41b30f84f7ae9ee328",
+  "checkpoint_size_bytes": 69894548,
+  "checkpoint_step": 500000,
+  "mean_at_checkpoint": 136.19279079451846,
+  "metric": "normalized_return",
+  "num_seeds": 12,
+  "population_std_at_checkpoint": 7.697570024128827,
+  "representative_seed": 10,
+  "representative_seed_rule": "closest_to_12_seed_mean_at_the_common_peak",
+  "representative_seed_score": 136.9585270591878,
+  "rollout_snapshot": "pen_expert_representative_rollout.png",
+  "task": "pen-expert-v1"
+}

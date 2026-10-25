@@ -1,0 +1,6 @@
+task,env,rebrac,fbrac,bam,fql,fawac,cgql,cgql_m,cgql_l,dac,qsm,dsrl,fedit,ifql,qam,qam_f,qam_e,best_method,best_mean
+1,puzzle-4x4-play-100M-sparse-singletask-task1-v0,0,29,0,17,0,56,0,0,0,0,0,71,0,0,20,85,FEdit,71
+2,puzzle-4x4-play-100M-sparse-singletask-task2-v0,0,13,0,1,0,12,0,0,0,0,1,13,1,0,5,7,FBRAC/FEdit,13
+3,puzzle-4x4-play-100M-sparse-singletask-task3-v0,0,16,0,3,0,41,0,0,0,0,0,39,0,0,3,56,CGQL,41
+4,puzzle-4x4-play-100M-sparse-singletask-task4-v0,0,6,0,2,0,11,0,0,0,0,0,14,0,0,4,29,FEdit,14
+5,puzzle-4x4-play-100M-sparse-singletask-task5-v0,0,13,0,2,0,3,0,0,0,0,0,32,0,0,2,19,FEdit,32

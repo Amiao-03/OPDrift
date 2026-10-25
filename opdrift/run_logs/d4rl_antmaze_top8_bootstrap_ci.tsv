@@ -1,0 +1,7 @@
+task	selection	n	mean	ci95_low	ci95_high	scores	data_source
+antmaze-umaze-v2	checkpoint=400000; eval_episodes=1	8	96.250	95.000	97.500	96,98,96,100,94,94,96,96	offline_o2o/exp/fql/D4RL_AM_UMAZE_ALPHA5_VAL_S16_23/sd*/eval.csv
+antmaze-umaze-diverse-v2	checkpoint=200000; eval_episodes=1	8	87.500	83.750	91.000	96,86,90,78,92,90,86,82	offline_o2o/exp/fql/D4RL_AM_UMAZE_DIVERSE_ALPHA5_VAL_S16_23/sd*/eval.csv
+antmaze-medium-play-v2	checkpoint=500000; eval_episodes=32	8	87.750	86.500	89.250	92,88,90,86,86,86,88,86	run_logs/d4rl_antmaze_medium_play_evaln32/medium_play_seed*.csv
+antmaze-medium-diverse-v2	checkpoint=500000; eval_episodes=8	8	77.250	68.000	84.500	50,84,76,68,86,88,86,80	run_logs/d4rl_antmaze_evaln8/medium_diverse_seed*.csv
+antmaze-large-play-v2	checkpoint=400000; eval_episodes=1	8	82.750	80.250	85.250	86,78,80,84,86,88,82,78	offline_o2o/exp/fql/D4RL_AM_LARGE_PLAY_TARGET1_VAL_S16_23/sd*/eval.csv
+antmaze-large-diverse-v2	checkpoint=200000; eval_episodes=1	8	83.000	79.250	87.250	84,92,82,82,92,78,76,78	offline_o2o/exp/fql/D4RL_AM_LARGE_DIVERSE_EARLYSTOP_VAL_S8_15/sd*/eval.csv

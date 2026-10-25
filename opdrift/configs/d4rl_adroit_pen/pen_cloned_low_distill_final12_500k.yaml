@@ -1,0 +1,28 @@
+name: d4rl_adroit_pen_cloned_low_distill_final12_500k
+mode: opdrift-hybrid-driftbc-n01-d10
+offline_task: d4rl-pen-cloned-v1
+default_seed: 0
+run_group: D4RL_ADROIT_PEN_CLONED_LOW_DISTILL_FINAL12_500K
+offline_steps: 500000
+eval_interval: 100000
+eval_episodes: 50
+log_interval: 5000
+save_interval: 100000
+selection_metric: evaluation/episode.normalized_return
+selection_epoch: 500000
+selection_policy: fixed_opdrift_dbp_seed0_fixed_500k_winner_no_late_gain_final12
+agent_overrides:
+  agent.q_agg: min
+  agent.actor_q_agg: min
+  agent.selection_q_agg: min
+  agent.target_action_source: actor
+  agent.eval_action_source: actor
+  agent.eval_num_samples: 1
+  agent.normalize_q_loss: false
+  agent.behavior_distill_coef: 3333.3333333333335
+  agent.behavior_drift_coef: 0.15
+  agent.drift_coef: 0.05
+  agent.opd_neg_weight: 0.01
+  agent.q_coef: 1.0
+  agent.q_start_steps: 0
+  agent.refine_start_steps: 0

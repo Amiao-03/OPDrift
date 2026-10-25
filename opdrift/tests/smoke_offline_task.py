@@ -20,6 +20,7 @@ from tasks import get_offline_task
 TASK_NAME = 'ogbench-antmaze-large-navigate-task1'
 GIANT_TASK_NAME = 'ogbench-antmaze-giant-navigate-task1'
 HUMANOID_TASK_NAME = 'ogbench-humanoidmaze-medium-navigate-task1'
+PUZZLE_TASK_NAME = 'ogbench-puzzle-4x4-100m-sparse-play-task1'
 
 
 task = get_offline_task(TASK_NAME)
@@ -48,6 +49,16 @@ for key, value in humanoid_task.overrides_for(humanoid_cfg['agent_name']).items(
     humanoid_cfg[key] = value
 assert humanoid_cfg['alpha'] == 30.0
 assert humanoid_cfg['discount'] == 0.995
+
+puzzle_task = get_offline_task(PUZZLE_TASK_NAME)
+assert puzzle_task.env_name == 'puzzle-4x4-play-singletask-task1-v0'
+assert puzzle_task.flag_overrides['ogbench_dataset_dir'].endswith('puzzle-4x4-play-100m-v0')
+assert puzzle_task.flag_overrides['dataset_replace_interval'] == 1000
+assert puzzle_task.flag_overrides['sparse'] is True
+puzzle_cfg = get_fql_config()
+for key, value in puzzle_task.overrides_for(puzzle_cfg['agent_name']).items():
+    puzzle_cfg[key] = value
+assert puzzle_cfg['alpha'] == 1.0
 
 env, eval_env, train_dataset, val_dataset = make_env_and_datasets(task.env_name)
 ob, _ = env.reset()

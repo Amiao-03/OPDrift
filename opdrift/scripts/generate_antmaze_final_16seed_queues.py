@@ -123,6 +123,12 @@ def main() -> int:
         assignments[gpus[idx % len(gpus)]].append(seed)
 
     prefix = f"queue_task{args.task}_{args.tag}_{queue_suffix}"
+    stale_paths = sorted(out_dir.glob(f"{prefix}_gpu*.yaml"))
+    if stale_paths and not args.dry_run:
+        for stale_path in stale_paths:
+            stale_path.unlink()
+            print(f"removed_stale_queue={stale_path}")
+
     for gpu in gpus:
         path = out_dir / f"{prefix}_gpu{gpu}.yaml"
         text = queue_text(args.task, args.tag, queue_suffix, args.config, gpu, assignments[gpu])
